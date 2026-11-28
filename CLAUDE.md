@@ -1,0 +1,124 @@
+# CLAUDE.md
+
+Guidance for Claude Code in this repository.
+
+## Project
+
+Handyman is a marketplace in Ghana: clients find verified tradespeople (professionals), agree a quote, and pay through the platform. The money is held for a holding period and then released to the professional, minus commission. Staff verify professionals, resolve disputes and change business settings in an admin console.
+
+The developer is building alone and is studying for the AWS Developer Associate exam (DVA-C02). Choices that use exam-relevant AWS services are intended.
+
+## Sources of truth
+
+- **Architecture:** "Handyman — MVP Technical Architecture (proposal)", a Claude Doc: https://claude.ai/artifact/HJgUd12XtpcmTPi9VajEkX. Read it through the Claude Docs tools, not by fetching the URL.
+- **Product specification:** "Handyman — Product & System Specification", a Claude Doc: https://claude.ai/artifact/DssRENadPvshZHQ8PY7rup. It holds the requirements (FR-xxx, NFR-xxx). Section 11 of the specification is replaced by the architecture document.
+- **Work items:** Jira project `HAN` on https://spomegasys.atlassian.net (Atlassian MCP). Epics map to features; for example HAN-13 is platform foundations and HAN-8 is payments.
+
+Read the Jira ticket before starting work on it. Each ticket's "Done when" list is the acceptance criteria.
+
+## Agreed decisions (do not reopen without asking)
+
+- **Web only for the MVP.** An installable PWA, not native apps. Capacitor is the later route to the app stores. Live tracking works only while the app is open; on iPhone, web push needs the app installed to the home screen.
+- **Angular 22** (current Angular, never AngularJS). One workspace, two apps, one shared library.
+- **Serverless AWS:** Cognito, API Gateway HTTP API (+ WebSocket API), Lambda (Node.js 24, TypeScript, arm64), DynamoDB single-table, S3, CloudFront, EventBridge Scheduler, SQS, SES, Systems Manager Parameter Store, CloudWatch, X-Ray. No VPC, no RDS, no servers.
+- **Terraform** for all infrastructure. Not CloudFormation, SAM or CDK; those are exam study in a separate repository.
+- **One GitHub repository** (public) for code and infrastructure, npm workspaces, no monorepo tool (no Nx, no Turborepo).
+- **Paystack** for payments (Mobile Money, card, bank). Money stays in the Paystack balance until payout.
+- **Region `eu-west-1`**, pending the data-residency question. `us-east-1` is used only for CloudFront certificates.
+- **GitHub Actions** with OpenID Connect to AWS. No long-lived AWS keys anywhere.
+
+## Repository layout
+
+```
+frontend/                     Angular workspace (@handyman/frontend)
+  projects/app/               Mobile-first PWA for clients and professionals. Selector prefix `app`.
+  projects/admin/             Desktop staff console. Selector prefix `adm`.
+  projects/shared/            @handyman/shared: ApiClient, AuthService, UI. Selector prefix `hm`.
+backend/                      @handyman/backend: Lambda functions
+  src/modules/<module>/handler.ts   One Lambda function per module
+  src/lib/                    router.ts (createModuleHandler), http.ts, health.ts
+  scripts/build.mjs           esbuild bundle + zip per module into dist/<module>.zip
+packages/contracts/           @handyman/contracts: API types shared by frontend and backend
+infra/                        Terraform: bootstrap/, envs/{dev,prod}/, modules/ (HAN-80, HAN-81)
+.github/workflows/ci.yml      CI. The job is named `ci` and branch protection requires it.
+```
+
+## Commands
+
+Run from the repository root unless noted. Each one runs in every workspace.
+
+```sh
+npm install
+npm run lint          # ESLint (root config for backend + contracts, angular-eslint in frontend)
+npm run typecheck
+npm test              # Vitest everywhere (Angular uses the Vitest runner)
+npm run build         # Angular dist + Lambda zips
+npm run format        # Prettier (format:check in CI)
+
+npm start -w frontend               # app on :4200
+npm run start:admin -w frontend     # admin on :4201
+npm test -w backend                 # one workspace
+cd frontend && npx ng test app --watch=false   # one Angular project
+```
+
+Before saying a change is done, run lint, typecheck, test and build for the workspaces it touches.
+
+## Conventions
+
+### General
+
+- TypeScript strict everywhere. Use `import type` for type-only imports (enforced in backend and contracts).
+- Prettier: 100 columns, single quotes.
+- Any type that crosses the API goes in `packages/contracts` and is imported by both sides. Never duplicate an API type in frontend or backend.
+- Contracts is consumed as TypeScript source (no build step). Imports inside it use `.js` extensions (NodeNext).
+
+### Frontend
+
+- Standalone components, signals, `inject()`, `ChangeDetectionStrategy.OnPush`, built-in control flow (`@if`, `@for`). No NgModules.
+- Lazy-load every route with `loadComponent`.
+- `app` is mobile-first: base styles for small screens, then `min-width` media queries. Touch targets at least 48px.
+- Import shared code as `@handyman/shared` and contracts as `@handyman/contracts`. Both map to source in `frontend/tsconfig.json` paths, so there is no library build step.
+- The API base URL comes from the `API_BASE_URL` token, set from `src/environments/environment.ts`.
+- `AuthService` is a placeholder (role chosen on screen and kept in localStorage) until Cognito sign-in lands in HAN-1. Keep its public API (`role`, `signedIn`, `selectRole`, `signOut`) so callers don't change.
+- The service worker runs only in production builds. Test PWA behaviour with `ng build` and a static server, not `ng serve`.
+- Unit tests need `NODE_OPTIONS=--no-experimental-webstorage` (already set in the `test` script). Without it, Node 25's built-in localStorage hides jsdom's.
+
+### Backend
+
+- About eight functions, one per module, **not** one per endpoint. Add a route to the module's `createModuleHandler('<module>', { 'POST /jobs': handler })`. Route keys match API Gateway HTTP API route keys.
+- Every module answers `GET /<module>/health`.
+- `workers` consumes SQS and returns `batchItemFailures` (partial batch responses), so one bad message never blocks the batch.
+- Business rules live in Lambda only. The browser never talks to DynamoDB, SQS or providers directly. Files are uploaded straight to S3 with pre-signed URLs.
+- The AWS SDK v3 is provided by the Lambda runtime and marked external in the bundle. Add other runtime dependencies to `backend/package.json`.
+- Errors are returned as `ApiError` (`{ code, message }`) with a stable upper-snake `code`.
+
+### Data (DynamoDB single table)
+
+- Keys `PK` and `SK` plus 3–4 GSIs. Examples: `USER#<id>`/`PROFILE`, `USER#<id>`/`PRO`, `JOB#<id>`/`META`, `JOB#<id>`/`QUOTE#<n>`, `JOB#<id>`/`MSG#<time>`, `JOB#<id>`/`PAY#<id>`, `LEDGER#<yyyy-mm>`/`<time>#<id>`, `CONFIG`/`<name>`, `AUDIT#<yyyy-mm>`/`<time>#<id>`.
+- Design the access pattern before adding an item type or index. Admin filters must be backed by an index.
+- Job status changes use conditional writes. Payment, job and ledger changes that go together use `TransactWriteItems`.
+- The ledger is append-only.
+- Business settings (holding period, commission) are `CONFIG` items, and every change is audited.
+
+### Payments (pay, hold, release)
+
+- Paystack webhook → small Lambda verifies the signature → SQS → payments worker.
+- The worker marks the payment `HELD` in one transaction and stores `releaseAt` (fixed at payment time). It then creates a one-time EventBridge Scheduler schedule named after the payment id.
+- The release function stops if a dispute is open. Otherwise it moves `HELD`→`RELEASING` with a condition, so a duplicate run is harmless. It then transfers with the payment id as the idempotency reference.
+- A daily sweep releases anything still `HELD` past `releaseAt` and raises an alarm.
+- Per-payment schedules are created at runtime by Lambda, not by Terraform.
+
+### Infrastructure
+
+- Terraform state in S3 with native locking (`use_lockfile`), no DynamoDB lock table. `dev` and `prod` each have their own state and root folder.
+- One least-privilege IAM role per Lambda function. Log retention is 30 days.
+- No secrets in code, `.tfvars` or state. Provider keys (Paystack, SMS, Google Maps) are Parameter Store values set outside Terraform.
+- Lambda code is referenced as the built zip from `backend/dist/`, so code deploys never need a module change.
+- Cost guardrail: AWS Budgets alert at USD 20. Avoid anything with an idle cost (NAT gateway, RDS, provisioned capacity) unless asked.
+
+## Workflow
+
+- `main` is protected. Work on short-lived branches named after the ticket (for example `han-71-workspace-setup`) and merge by pull request.
+- Start commit messages with the ticket key, for example `HAN-71: Add Angular workspace`.
+- A merge to `main` will deploy to dev once HAN-82 lands. Prod needs a manual approval.
+- Don't move Jira tickets between statuses or edit them unless asked.
