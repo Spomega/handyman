@@ -1,0 +1,39 @@
+{
+  "name": "@handyman/frontend",
+  "version": "0.0.0",
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve app",
+    "build": "ng build app && ng build admin",
+    "test": "NODE_OPTIONS=--no-experimental-webstorage sh -c 'ng test app --watch=false && ng test admin --watch=false && ng test shared --watch=false'",
+    "lint": "ng lint",
+    "start:admin": "ng serve admin --port 4201",
+    "typecheck": "tsc -p projects/app/tsconfig.app.json --noEmit && tsc -p projects/admin/tsconfig.app.json --noEmit && tsc -p projects/shared/tsconfig.lib.json --noEmit"
+  },
+  "private": true,
+  "dependencies": {
+    "@angular/common": "^22.3.0",
+    "@angular/compiler": "^22.3.0",
+    "@angular/core": "^22.3.0",
+    "@angular/forms": "^22.3.0",
+    "@angular/platform-browser": "^22.3.0",
+    "@angular/router": "^22.3.0",
+    "@angular/service-worker": "^22.3.0",
+    "@handyman/contracts": "*",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular-eslint/builder": "22.8.0",
+    "@angular/build": "^22.3.0",
+    "@angular/cli": "^22.3.0",
+    "@angular/compiler-cli": "^22.3.0",
+    "@eslint/js": "^10.0.1",
+    "angular-eslint": "22.8.0",
+    "eslint": "^10.16.0",
+    "jsdom": "^31.0.0",
+    "typescript": "~6.0.2",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.0.0"
+  }
+}
