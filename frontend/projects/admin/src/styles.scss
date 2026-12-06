@@ -1,0 +1,25 @@
+// Desktop-first styles for the staff console.
+
+:root {
+  --hm-primary: #0f5132;
+  --hm-on-primary: #ffffff;
+  --hm-text: #1c1f1d;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  line-height: 1.5;
+  color: var(--hm-text);
+}
