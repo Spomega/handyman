@@ -31,15 +31,20 @@ Because dev and prod have separate roots and separate state, a plan in dev never
 
 - Terraform 1.15 (`required_version = "~> 1.15.0"`) and tflint
 - An AWS CLI profile signed in with `aws login`. No long-lived access keys.
-- Two values kept out of this public repository, set as environment variables:
+- Values kept out of this public repository, in a git-ignored `terraform.tfvars` in each root you run (`*.tfvars` is ignored), or as `TF_VAR_` environment variables:
+
+```hcl
+# infra/envs/dev/terraform.tfvars (same for prod)
+aws_account_id = "<12-digit account id>"   # guards against the wrong account
+
+# infra/bootstrap/terraform.tfvars
+aws_account_id = "<12-digit account id>"
+budget_emails  = ["<you@example.com>"]
+```
 
 ```sh
 export AWS_PROFILE=spomega-login
-export TF_VAR_aws_account_id=<12-digit account id>   # guards against the wrong account
-export TF_VAR_budget_email=<you@example.com>          # bootstrap only
 ```
-
-Or put them in a `terraform.tfvars` in the root you run; `*.tfvars` is git-ignored.
 
 ## Plan and apply dev locally
 
@@ -71,8 +76,8 @@ After that, bootstrap is planned and applied like any other root. The state buck
 
 Bootstrap also holds the account-wide guardrails, because they exist once per account, not once per environment:
 
-- **AWS Budgets**: USD 20 a month. Emails at 80% of actual spend and when the month is forecast to pass USD 20. AWS sends a confirmation email to the address first.
-- **CloudTrail**: one trail for management events in every region, with log file validation, written to `handyman-cloudtrail-euw1`. Logs expire after a year.
+- **AWS Budgets**: the account's existing "My Monthly Cost Budget", imported into Terraform (the `import` block in `budget.tf`) so the account stays within the two free budgets. USD 20 a month, credits and refunds excluded. Emails at 80% of actual spend and when the month is forecast to pass USD 20.
+- **CloudTrail**: provided by the existing account trail `capstone-trail` (home region `us-east-1`), which the capstone project owns. Bootstrap does not manage it, because a second trail would be charged. Instead it reads the trail through Cloud Control, and the plan fails if the trail is missing, stopped, or no longer covers every region. If capstone is ever retired, move the trail into bootstrap with an `import` block.
 
 ## Checks
 

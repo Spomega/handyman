@@ -8,10 +8,15 @@ variable "aws_account_id" {
   }
 }
 
-variable "budget_email" {
-  description = "Email address that receives AWS Budgets alerts. Set with TF_VAR_budget_email; kept out of the public repository."
-  type        = string
+variable "budget_emails" {
+  description = "Email addresses that receive AWS Budgets alerts. Set in a git-ignored terraform.tfvars; kept out of the public repository."
+  type        = list(string)
   sensitive   = true
+
+  validation {
+    condition     = length(var.budget_emails) > 0
+    error_message = "Give at least one address for budget alerts."
+  }
 }
 
 variable "region" {
@@ -26,10 +31,10 @@ variable "state_bucket_name" {
   default     = "handyman-tfstate-euw1"
 }
 
-variable "cloudtrail_bucket_name" {
-  description = "S3 bucket that receives CloudTrail logs."
+variable "account_trail_name" {
+  description = "Existing account-wide CloudTrail trail (home region us-east-1), owned by the capstone project. Bootstrap checks it, it does not manage it."
   type        = string
-  default     = "handyman-cloudtrail-euw1"
+  default     = "capstone-trail"
 }
 
 variable "monthly_budget_usd" {

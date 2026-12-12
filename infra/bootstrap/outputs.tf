@@ -3,12 +3,15 @@ output "state_bucket" {
   value       = aws_s3_bucket.state.id
 }
 
-output "cloudtrail_bucket" {
-  description = "Bucket that receives CloudTrail logs."
-  value       = aws_s3_bucket.cloudtrail.id
+output "account_trail" {
+  description = "Account-wide CloudTrail trail that bootstrap checks, and whether it is logging."
+  value = {
+    name       = jsondecode(data.aws_cloudcontrolapi_resource.account_trail.properties).TrailName
+    is_logging = jsondecode(data.aws_cloudcontrolapi_resource.account_trail.properties).IsLogging
+  }
 }
 
-output "trail_arn" {
-  description = "ARN of the account-wide CloudTrail trail."
-  value       = aws_cloudtrail.account.arn
+output "budget_name" {
+  description = "AWS Budgets budget that holds the cost alert."
+  value       = aws_budgets_budget.monthly.name
 }
