@@ -110,7 +110,10 @@ Before saying a change is done, run lint, typecheck, test and build for the work
 
 ### Infrastructure
 
-- Terraform state in S3 with native locking (`use_lockfile`), no DynamoDB lock table. `dev` and `prod` each have their own state and root folder.
+- Terraform state in S3 with native locking (`use_lockfile`), no DynamoDB lock table. The bucket is `handyman-tfstate-euw1`, created by `infra/bootstrap/`, which also holds the account-wide guardrails (budget, CloudTrail). `dev` and `prod` each have their own state and root folder.
+- New infrastructure goes in a module under `infra/modules/`, called from both `infra/envs/dev` and `infra/envs/prod`. Resources that need a CloudFront certificate use the `aws.us_east_1` provider alias.
+- The AWS account ID and the budget email stay out of the repository: `TF_VAR_aws_account_id`, `TF_VAR_budget_email` or a git-ignored `terraform.tfvars`. Local runs use `AWS_PROFILE=spomega-login` after `aws login`.
+- Before saying an infra change is done, run `terraform fmt -recursive -check`, `terraform validate` in each root, and `tflint --recursive` (see `infra/README.md`).
 - One least-privilege IAM role per Lambda function. Log retention is 30 days.
 - No secrets in code, `.tfvars` or state. Provider keys (Paystack, SMS, Google Maps) are Parameter Store values set outside Terraform.
 - Lambda code is referenced as the built zip from `backend/dist/`, so code deploys never need a module change.
