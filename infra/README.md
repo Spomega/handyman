@@ -15,6 +15,7 @@ infra/
     config/         SSM SecureString parameters for provider keys (values set by hand)
     auth/           Cognito user pools: users (clients, professionals) and admins (MFA required)
     api/            Lambda functions (one per module, one role each), HTTP API, WebSocket API
+    observability/  Alarms (function errors, dead letters, failed releases, 5xx) and the alert email topic
   scripts/        deploy-frontend.sh: upload the Angular builds and refresh CloudFront
   .tflint.hcl     Lint rules for every root
 ```
