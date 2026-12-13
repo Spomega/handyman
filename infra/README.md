@@ -2,6 +2,8 @@
 
 Terraform for all Handyman infrastructure on AWS. Region `eu-west-1`; `us-east-1` only for CloudFront certificates.
 
+For a picture of how the pieces fit together, open [`docs/infrastructure/index.html`](../docs/infrastructure/index.html) in a browser. Keep it up to date when the infrastructure changes.
+
 ```
 infra/
   bootstrap/      Account-level resources, applied by hand: state bucket, CloudTrail, budget alert
