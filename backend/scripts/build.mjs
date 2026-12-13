@@ -44,10 +44,15 @@ for (const module of modules) {
 
 async function zip(sourceDir, outFile) {
   const archive = new yazl.ZipFile();
-  // Fixed date so an unchanged build produces an identical zip and hash.
-  const mtime = new Date('2000-01-01T00:00:00Z');
+  // Fixed date so an unchanged build produces an identical zip and hash on
+  // any machine. Zip (DOS) timestamps are written in local time, so the date
+  // is built in local time, and the extra UTC timestamp field is left out.
+  const mtime = new Date(2000, 0, 1);
   for (const name of (await readdir(sourceDir)).sort()) {
-    archive.addBuffer(await readFile(join(sourceDir, name)), name, { mtime });
+    archive.addBuffer(await readFile(join(sourceDir, name)), name, {
+      mtime,
+      forceDosTimestamp: true,
+    });
   }
   archive.end();
   await new Promise((resolve, reject) => {
