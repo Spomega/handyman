@@ -35,3 +35,34 @@ module "admin_site" {
 
   name = "${local.name_prefix}-admin"
 }
+
+# ---------------------------------------------------------------------------
+# Data, files, queues and settings
+# ---------------------------------------------------------------------------
+
+module "data" {
+  source = "../../modules/data"
+
+  name                = local.name_prefix
+  deletion_protection = false
+}
+
+module "storage" {
+  source = "../../modules/storage"
+
+  name            = "${local.name_prefix}-uploads"
+  allowed_origins = [module.app_site.url, module.admin_site.url]
+}
+
+module "messaging" {
+  source = "../../modules/messaging"
+
+  name_prefix            = local.name_prefix
+  payments_function_name = "${local.name_prefix}-payments"
+}
+
+module "config" {
+  source = "../../modules/config"
+
+  path_prefix = "/handyman/${local.environment}"
+}

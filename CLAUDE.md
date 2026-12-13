@@ -116,7 +116,7 @@ Before saying a change is done, run lint, typecheck, test and build for the work
 - The AWS account ID and the budget email stay out of the repository: a git-ignored `terraform.tfvars` in each root (`aws_account_id`, and `budget_emails` in bootstrap). Local runs use `AWS_PROFILE=spomega-login` after `aws login`.
 - Before saying an infra change is done, run `terraform fmt -recursive -check`, `terraform validate` in each root, and `tflint --recursive` (see `infra/README.md`).
 - One least-privilege IAM role per Lambda function. Log retention is 30 days.
-- No secrets in code, `.tfvars` or state. Provider keys (Paystack, SMS, Google Maps) are Parameter Store values set outside Terraform.
+- No secrets in code, `.tfvars` or state. Provider keys (Paystack, SMS, Google Maps) are Parameter Store values set outside Terraform: the `config` module creates them with write-only `value_wo` placeholders, and real values are set with `aws ssm put-parameter`. Never use `value` or `insecure_value` for a secret.
 - Lambda code is referenced as the built zip from `backend/dist/`, so code deploys never need a module change.
 - Cost guardrail: AWS Budgets alert at USD 20. Avoid anything with an idle cost (NAT gateway, RDS, provisioned capacity) unless asked.
 

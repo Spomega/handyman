@@ -9,6 +9,10 @@ infra/
   envs/prod/      Root configuration for prod (its own state file)
   modules/        Reusable modules called by the environments (HAN-81)
     frontend_site/  S3 + CloudFront for one Angular app (used for app and admin)
+    data/           DynamoDB single table: 3 generic GSIs, PITR, stream, TTL
+    storage/        Uploads bucket (pre-signed uploads) and the ID-documents KMS key
+    messaging/      SQS queues with dead-letter queues, payment release schedule group and role
+    config/         SSM SecureString parameters for provider keys (values set by hand)
   scripts/        deploy-frontend.sh: upload the Angular builds and refresh CloudFront
   .tflint.hcl     Lint rules for every root
 ```
@@ -78,6 +82,17 @@ The script reads the bucket and distribution from the environment's Terraform ou
 It then invalidates only the no-cache paths. Dev addresses are in `terraform -chdir=infra/envs/dev output`.
 
 Prod is wired to the same modules and planned in CI, but not applied until launch.
+
+## Secret settings
+
+Provider keys live in SSM Parameter Store under `/handyman/<env>/`. Terraform creates each parameter with a write-only placeholder (`value_wo`), so no value is stored in state, and Terraform never reads a value back. Set the real values by hand:
+
+```sh
+aws ssm put-parameter --overwrite --type SecureString \
+  --name /handyman/dev/paystack/secret-key --value '<secret>'
+```
+
+The names are in `terraform -chdir=infra/envs/dev output secret_parameter_names`.
 
 ## Bootstrap (once per AWS account)
 
