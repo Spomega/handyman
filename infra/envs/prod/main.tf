@@ -132,3 +132,18 @@ module "api" {
     arns  = module.config.parameter_arns
   }
 }
+
+# ---------------------------------------------------------------------------
+# Alarms and the alert email topic. X-Ray is switched on in the api module.
+# ---------------------------------------------------------------------------
+
+module "observability" {
+  source = "../../modules/observability"
+
+  name_prefix             = local.name_prefix
+  environment             = local.environment
+  alert_emails            = var.alert_emails
+  function_names          = module.api.function_names
+  dead_letter_queue_names = module.messaging.dead_letter_queue_names
+  http_api_id             = module.api.http_api_id
+}

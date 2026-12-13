@@ -13,3 +13,9 @@ variable "region" {
   type        = string
   default     = "eu-west-1"
 }
+
+variable "alert_emails" {
+  description = "Addresses that get alarm emails. Set in the git-ignored terraform.tfvars; kept out of the public repository."
+  type        = list(string)
+  default     = []
+}

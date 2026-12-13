@@ -97,3 +97,8 @@ output "admin_sign_in_domain" {
   description = "Hosted sign-in address for staff."
   value       = module.auth.admin_sign_in_domain
 }
+
+output "alerts_topic_arn" {
+  description = "SNS topic that emails alarms."
+  value       = module.observability.alerts_topic_arn
+}
