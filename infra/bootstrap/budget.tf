@@ -1,14 +1,10 @@
 # Cost guardrail: USD 20 a month. Emails at 80% of actual spend and when the
 # month is forecast to pass the budget.
 #
-# This is the account's existing "My Monthly Cost Budget", imported so the
+# This is the account's existing "My Monthly Cost Budget", imported on
+# 13 Dec 2026 (terraform import, block since removed) so the
 # account stays within the two free budgets. Credits and refunds are excluded,
 # so alerts reflect real usage while the account runs on credits.
-
-import {
-  to = aws_budgets_budget.monthly
-  id = "${var.aws_account_id}:My Monthly Cost Budget"
-}
 
 resource "aws_budgets_budget" "monthly" {
   name         = "My Monthly Cost Budget"
@@ -17,6 +13,9 @@ resource "aws_budgets_budget" "monthly" {
   limit_unit   = "USD"
   time_unit    = "MONTHLY"
   metrics      = ["UnblendedCost"]
+
+  # The account's default billing view, as the budget already has.
+  billing_view_arn = "arn:aws:billing::${var.aws_account_id}:billingview/primary"
 
   filter_expression {
     not {
