@@ -18,6 +18,7 @@ infra/
     observability/  Alarms (function errors, dead letters, failed releases, 5xx) and the alert email topic
   scripts/        deploy-frontend.sh: upload the Angular builds and refresh CloudFront
   .tflint.hcl     Lint rules for every root
+  .trivyignore.yaml  Security findings accepted on purpose, with reasons
 ```
 
 ## State
@@ -140,9 +141,10 @@ terraform fmt -recursive -check
 (cd envs/prod && terraform init -backend=false && terraform validate)
 tflint --init --config "$(pwd)/.tflint.hcl"
 tflint --recursive --config "$(pwd)/.tflint.hcl"
+trivy config . --severity HIGH,CRITICAL --ignorefile .trivyignore.yaml --skip-dirs '**/.terraform'
 ```
 
-CI runs the same checks on every pull request (job `infra`).
+CI runs the same checks (job `infra`) on every pull request that changes `infra/`. Trivy fails on any HIGH or CRITICAL finding except those accepted in `.trivyignore.yaml`, each with its reason.
 
 ## Provider versions
 
