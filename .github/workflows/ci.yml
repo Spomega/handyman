@@ -1,6 +1,7 @@
 # Minimal checks for every pull request and every push to main.
 # HAN-82 replaces this with path-filtered workflows, Terraform plan/apply
-# and deploys. Keep the job name `ci`: branch protection on main requires it.
+# and deploys. Keep the job names `ci` and `infra`: branch protection on main
+# requires them.
 name: CI
 
 on:
@@ -34,3 +35,37 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  infra:
+    name: infra
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ~1.15.0
+
+      - uses: terraform-linters/setup-tflint@v6
+
+      - run: terraform fmt -recursive -check
+
+      - name: terraform validate
+        run: |
+          for root in bootstrap envs/dev envs/prod; do
+            echo "::group::$root"
+            terraform -chdir="$root" init -backend=false -input=false
+            terraform -chdir="$root" validate
+            echo "::endgroup::"
+          done
+
+      - name: tflint
+        run: |
+          tflint --init --config "$PWD/.tflint.hcl"
+          tflint --recursive --config "$PWD/.tflint.hcl"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
