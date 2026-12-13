@@ -15,3 +15,11 @@ output "budget_name" {
   description = "AWS Budgets budget that holds the cost alert."
   value       = aws_budgets_budget.monthly.name
 }
+
+output "github_role_names" {
+  description = "Roles the GitHub Actions workflows assume. The workflows build the ARNs from the account ID secret."
+  value = {
+    plan   = aws_iam_role.github_plan.name
+    deploy = { for env, role in aws_iam_role.github_deploy : env => role.name }
+  }
+}
