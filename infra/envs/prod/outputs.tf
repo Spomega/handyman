@@ -57,3 +57,43 @@ output "secret_parameter_names" {
   description = "SSM parameters to set by hand with aws ssm put-parameter."
   value       = module.config.parameter_names
 }
+
+output "api_url" {
+  description = "Base address of the HTTP API."
+  value       = module.api.http_api_url
+}
+
+output "websocket_url" {
+  description = "WebSocket address for chat and live updates."
+  value       = module.api.websocket_url
+}
+
+output "user_pool_id" {
+  description = "Cognito pool for clients and professionals."
+  value       = module.auth.user_pool_id
+}
+
+output "app_client_id" {
+  description = "Cognito app client for the web app (not a secret)."
+  value       = module.auth.app_client_id
+}
+
+output "user_sign_in_domain" {
+  description = "Hosted sign-in address for clients and professionals."
+  value       = module.auth.user_sign_in_domain
+}
+
+output "admin_pool_id" {
+  description = "Cognito pool for staff."
+  value       = module.auth.admin_pool_id
+}
+
+output "admin_client_id" {
+  description = "Cognito app client for the admin console (not a secret)."
+  value       = module.auth.admin_client_id
+}
+
+output "admin_sign_in_domain" {
+  description = "Hosted sign-in address for staff."
+  value       = module.auth.admin_sign_in_domain
+}

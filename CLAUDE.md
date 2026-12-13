@@ -86,7 +86,7 @@ Before saying a change is done, run lint, typecheck, test and build for the work
 
 ### Backend
 
-- About eight functions, one per module, **not** one per endpoint. Add a route to the module's `createModuleHandler('<module>', { 'POST /jobs': handler })`. Route keys match API Gateway HTTP API route keys.
+- About eight functions, one per module, **not** one per endpoint. Add a route to the module's `createModuleHandler('<module>', { 'GET /jobs/{id}': handler })`. The router matches method and path itself (path parameters arrive as the handler's second argument), so a new endpoint needs no Terraform change. API Gateway only has `ANY /<module>` and `ANY /<module>/{proxy+}` behind the JWT authorizer, plus the public health route.
 - Every module answers `GET /<module>/health`.
 - `workers` consumes SQS and returns `batchItemFailures` (partial batch responses), so one bad message never blocks the batch.
 - Business rules live in Lambda only. The browser never talks to DynamoDB, SQS or providers directly. Files are uploaded straight to S3 with pre-signed URLs.
