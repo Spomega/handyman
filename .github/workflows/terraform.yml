@@ -14,6 +14,8 @@
 name: Terraform
 
 on:
+  push:
+    branches: [han-82-terraform-workflow] # TEMPORARY: test the plan job before merge
   workflow_dispatch:
     inputs:
       environment:
