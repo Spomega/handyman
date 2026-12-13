@@ -55,6 +55,7 @@ npm test              # Vitest everywhere (Angular uses the Vitest runner)
 npm run build         # Angular dist + Lambda zips
 npm run format        # Prettier (format:check in CI)
 
+infra/scripts/deploy-frontend.sh dev  # upload Angular builds to dev (AWS_PROFILE=spomega-login)
 npm start -w frontend               # app on :4200
 npm run start:admin -w frontend     # admin on :4201
 npm test -w backend                 # one workspace

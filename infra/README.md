@@ -8,6 +8,8 @@ infra/
   envs/dev/       Root configuration for dev (its own state file)
   envs/prod/      Root configuration for prod (its own state file)
   modules/        Reusable modules called by the environments (HAN-81)
+    frontend_site/  S3 + CloudFront for one Angular app (used for app and admin)
+  scripts/        deploy-frontend.sh: upload the Angular builds and refresh CloudFront
   .tflint.hcl     Lint rules for every root
 ```
 
@@ -57,6 +59,25 @@ terraform apply dev.tfplan
 ```
 
 Prod works the same way from `infra/envs/prod`. Once HAN-82 lands, changes are applied by the pipeline: dev on merge to `main`, prod after a manual approval. Local applies are then for emergencies only.
+
+## Deploying the web apps
+
+Until the pipeline does it (HAN-82), upload the Angular builds by hand:
+
+```sh
+npm run build -w frontend
+AWS_PROFILE=spomega-login infra/scripts/deploy-frontend.sh dev
+```
+
+The script reads the bucket and distribution from the environment's Terraform outputs. It uploads with these cache headers:
+
+- Hashed bundles (`main-*.js`, `styles-*.css`): one year, `immutable`.
+- Files that keep their name (icons, favicon): one hour.
+- `index.html` and the service worker files: `no-cache`.
+
+It then invalidates only the no-cache paths. Dev addresses are in `terraform -chdir=infra/envs/dev output`.
+
+Prod is wired to the same modules and planned in CI, but not applied until launch.
 
 ## Bootstrap (once per AWS account)
 
