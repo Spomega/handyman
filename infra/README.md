@@ -130,6 +130,18 @@ Bootstrap also holds the account-wide guardrails, because they exist once per ac
 - **AWS Budgets**: the account's existing "My Monthly Cost Budget", imported into Terraform (the `import` block in `budget.tf`) so the account stays within the two free budgets. USD 20 a month, credits and refunds excluded. Emails at 80% of actual spend and when the month is forecast to pass USD 20.
 - **CloudTrail**: provided by the existing account trail `capstone-trail` (home region `us-east-1`), which the capstone project owns. Bootstrap does not manage it, because a second trail would be charged. Instead it reads the trail through Cloud Control, and the plan fails if the trail is missing, stopped, or no longer covers every region. If capstone is ever retired, move the trail into bootstrap with an `import` block.
 
+- **GitHub Actions roles** (`github_oidc.tf`, HAN-82): the workflows sign in with OpenID Connect, so GitHub stores no AWS keys. The account's existing GitHub OIDC provider is reused (an account can have only one per URL).
+
+| Role                          | Who can assume it                                 | Permissions                                                                                               |
+| ----------------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `handyman-github-plan`        | Any branch of this repository                     | `ReadOnlyAccess`, write the state lock and `plans/` in the state bucket, decrypt `/handyman/*` parameters |
+| `handyman-github-deploy-dev`  | Jobs in the GitHub environment `dev` (main only)  | `AdministratorAccess`                                                                                     |
+| `handyman-github-deploy-prod` | Jobs in the GitHub environment `prod` (main only) | `AdministratorAccess`                                                                                     |
+
+The trust policies match this repository's immutable OIDC subject (`repo:Spomega@3873072/handyman@1475109655:...`), from `gh api repos/Spomega/handyman/actions/oidc/customization/sub`. Both GitHub environments need your approval before a job runs. The plan role decrypts parameters because refreshing a SecureString parameter reads it; only the owner can push branches, and fork pull requests get no OIDC token.
+
+Saved plans under `plans/` in the state bucket expire after 14 days.
+
 ## Checks
 
 Run from `infra/`:
