@@ -4,7 +4,7 @@
 #   infra/scripts/deploy-frontend.sh dev
 #
 # Run from the repository root after `npm run build -w frontend`, signed in to
-# AWS (AWS_PROFILE=spomega-login). From HAN-82 the pipeline runs this on merge.
+# AWS (AWS_PROFILE=spomega-login). From HAN-82 the Terraform workflow runs it after an approved apply.
 set -euo pipefail
 
 env="${1:?usage: deploy-frontend.sh <dev|prod>}"

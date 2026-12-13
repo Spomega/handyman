@@ -38,8 +38,10 @@ locals {
 }
 
 # ---------------------------------------------------------------------------
-# Functions: one per module, built zips from backend/dist. A new zip changes
-# source_code_hash, so new code deploys without changing this module.
+# Functions: one per module, built zips from backend/dist. The build writes a
+# hash of each bundle's files to <module>.sha256; a code change changes it, so
+# new code deploys without changing this module. (The zip's own hash would
+# differ between machines, because zlib versions compress differently.)
 # ---------------------------------------------------------------------------
 
 resource "aws_cloudwatch_log_group" "function" {
@@ -59,7 +61,7 @@ resource "aws_lambda_function" "module" {
   architectures    = ["arm64"]
   handler          = "index.handler"
   filename         = "${var.lambda_zip_dir}/${each.key}.zip"
-  source_code_hash = filebase64sha256("${var.lambda_zip_dir}/${each.key}.zip")
+  source_code_hash = trimspace(file("${var.lambda_zip_dir}/${each.key}.sha256"))
   memory_size      = var.memory_mb
   timeout          = var.timeout_seconds
 
