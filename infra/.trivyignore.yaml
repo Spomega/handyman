@@ -1,0 +1,18 @@
+# Trivy findings accepted on purpose. CI fails on any other HIGH or CRITICAL
+# finding. Each entry says why; revisit them before launch.
+misconfigurations:
+  - id: AWS-0011
+    statement: >-
+      No WAF in front of CloudFront. A web ACL costs about USD 5 a month plus
+      USD 1 per rule, per distribution. The sites are static files; the API has
+      throttling and Cognito sign-in. Revisit at launch.
+  - id: AWS-0132
+    statement: >-
+      S3 buckets use SSE-S3, not customer-managed KMS keys (USD 1 a month per
+      key). ID documents are the exception and use their own key (storage
+      module, enforced by the bucket policy).
+  - id: AWS-0095
+    statement: >-
+      The alert topic is not encrypted: CloudWatch cannot publish to a topic
+      using the AWS-managed SNS key, a customer key costs USD 1 a month, and
+      alarm messages hold no customer data.
