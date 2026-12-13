@@ -41,6 +41,7 @@ backend/                      @handyman/backend: Lambda functions
 packages/contracts/           @handyman/contracts: API types shared by frontend and backend
 infra/                        Terraform: bootstrap/, envs/{dev,prod}/, modules/ (HAN-80, HAN-81)
 .github/workflows/ci.yml      CI, path-filtered (.github/scripts/changed-areas.sh). Branch protection requires `ci` and `infra`.
+.github/workflows/terraform.yml  Manual Terraform plan and apply (OIDC roles in infra/bootstrap/github_oidc.tf).
 ```
 
 ## Commands
@@ -55,7 +56,7 @@ npm test              # Vitest everywhere (Angular uses the Vitest runner)
 npm run build         # Angular dist + Lambda zips
 npm run format        # Prettier (format:check in CI)
 
-infra/scripts/deploy-frontend.sh dev  # upload Angular builds to dev (AWS_PROFILE=spomega-login)
+infra/scripts/deploy-frontend.sh dev  # emergencies only; the Terraform workflow deploys the apps
 npm start -w frontend               # app on :4200
 npm run start:admin -w frontend     # admin on :4201
 npm test -w backend                 # one workspace
@@ -124,5 +125,5 @@ Before saying a change is done, run lint, typecheck, test and build for the work
 
 - `main` is protected. Work on short-lived branches named after the ticket (for example `han-71-workspace-setup`) and merge by pull request.
 - Start commit messages with the ticket key, for example `HAN-71: Add Angular workspace`.
-- A merge to `main` will deploy to dev once HAN-82 lands. Prod needs a manual approval.
+- Nothing deploys on merge. Terraform plan and apply run only from the manual **Terraform** workflow (`gh workflow run terraform.yml --ref main -f environment=dev -f apply=true`); every apply waits for approval in the GitHub environment and runs only from `main`. Local applies are for emergencies.
 - Don't move Jira tickets between statuses or edit them unless asked.

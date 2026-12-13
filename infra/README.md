@@ -56,7 +56,23 @@ budget_emails  = ["<you@example.com>"]
 export AWS_PROFILE=spomega-login
 ```
 
-## Plan and apply dev locally
+## Plan and apply (GitHub Actions)
+
+Terraform runs in the **Terraform** workflow (`.github/workflows/terraform.yml`), and only when started by hand. Nothing is planned or applied on a pull request or a merge.
+
+1. Actions > Terraform > Run workflow. Pick the branch, the environment (`dev` or `prod`) and, from `main` only, tick **apply**.
+2. The `plan` job builds the Lambda zips and Angular apps, runs `terraform plan` with the read-only role, and saves the plan and the builds to `s3://handyman-tfstate-euw1/plans/<env>/<run id>/`. The plan, with the account ID and emails removed, goes to the run summary and to the branch's open pull request (one comment per environment, updated on each run).
+3. With **apply** ticked, the `apply` job waits for your approval (Review deployments), then applies that saved plan with the environment's deploy role and uploads the Angular builds. If anything changed the state since the plan, Terraform refuses the plan; run the workflow again.
+
+The same from the command line:
+
+```sh
+gh workflow run terraform.yml --ref main -f environment=dev -f apply=true
+```
+
+The workflow reads the repository secrets `AWS_ACCOUNT_ID` and `ALERT_EMAILS` (comma-separated). Keep them in step with the git-ignored `terraform.tfvars` files, or a local plan and a CI plan will disagree.
+
+## Plan and apply locally (emergencies only)
 
 ```sh
 aws login --profile spomega-login
@@ -66,11 +82,11 @@ terraform plan -out=dev.tfplan
 terraform apply dev.tfplan
 ```
 
-Prod works the same way from `infra/envs/prod`. Once HAN-82 lands, changes are applied by the pipeline: dev on merge to `main`, prod after a manual approval. Local applies are then for emergencies only.
+Build first (`npm run build`): Terraform reads `backend/dist/<module>.zip` and `<module>.sha256`.
 
 ## Deploying the web apps
 
-Until the pipeline does it (HAN-82), upload the Angular builds by hand:
+The Terraform workflow's apply job uploads the Angular builds. By hand (emergencies only):
 
 ```sh
 npm run build -w frontend
@@ -87,16 +103,11 @@ It then invalidates only the no-cache paths. Dev addresses are in `terraform -ch
 
 ## Backend deploys
 
-Each Lambda function is created from its zip in `backend/dist/`. Build and apply; Terraform updates only the functions whose zip changed:
-
-```sh
-npm run build -w backend
-AWS_PROFILE=spomega-login terraform -chdir=infra/envs/dev apply
-```
+Each Lambda function is created from its zip in `backend/dist/`, so new code is deployed by the Terraform workflow's apply. Terraform updates only the functions whose code changed: `source_code_hash` comes from `<module>.sha256`, a hash of the files inside the zip, which is the same on any machine (the zip itself is not, because zlib versions compress differently).
 
 The HTTP API sends `GET /<module>/health` to the function without a token, and `/<module>` and `/<module>/{proxy+}` (any method) through a Cognito JWT authorizer. The `admin` module uses the admins pool; the rest use the users pool. CORS preflights go through separate `OPTIONS` routes with no authorizer.
 
-Prod is wired to the same modules and planned in CI, but not applied until launch.
+Prod is wired to the same modules and can be planned from the workflow. It is not applied until launch.
 
 ## Secret settings
 
