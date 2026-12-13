@@ -6,7 +6,7 @@ The backend: one Lambda function per module, the HTTP API in front of them, the 
 
 **Functions:** `accounts`, `professionals`, `search`, `jobs`, `payments`, `chat`, `admin` and `workers`, named `<name_prefix>-<module>`.
 
-- Node.js 24 on arm64, from `<lambda_zip_dir>/<module>.zip`.
+- Node.js 24 on arm64, from `<lambda_zip_dir>/<module>.zip`. `source_code_hash` is read from `<module>.sha256`, a hash of the files in the zip written by the backend build, so the same code gives the same hash on any machine.
   - `source_code_hash` follows the zip, so a new build deploys without changing the module.
   - Build first: `npm run build -w backend`.
 - X-Ray active tracing, JSON logs to `/aws/lambda/<name>` with `log_retention_days` retention, and the same timeout and memory for all.
@@ -49,7 +49,7 @@ HTTP APIs do not support X-Ray, so tracing starts at the function.
 | Name                  | Description                                               | Default  |
 | --------------------- | --------------------------------------------------------- | -------- |
 | `name_prefix`         | Prefix for names                                          | required |
-| `lambda_zip_dir`      | Folder with `<module>.zip`                                | required |
+| `lambda_zip_dir`      | Folder with `<module>.zip` and `<module>.sha256`          | required |
 | `cors_origins`        | Origins allowed to call the HTTP API                      | required |
 | `users`, `admins`     | Pool endpoint, client id and pool ARN                     | required |
 | `table`               | Table name and ARN                                        | required |
