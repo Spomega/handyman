@@ -3,17 +3,32 @@ output "environment" {
   value       = local.environment
 }
 
-output "name_prefix" {
-  description = "Prefix for resource names in this environment."
-  value       = local.name_prefix
+output "app_url" {
+  description = "Address of the client and professional web app."
+  value       = module.app_site.url
 }
 
-output "region" {
-  description = "Home region."
-  value       = data.aws_region.current.region
+output "app_bucket" {
+  description = "Bucket the app build is uploaded to."
+  value       = module.app_site.bucket_name
 }
 
-output "certificate_region" {
-  description = "Region the us_east_1 provider alias points at, for CloudFront certificates."
-  value       = data.aws_region.us_east_1.region
+output "app_distribution_id" {
+  description = "CloudFront distribution of the app, for invalidations."
+  value       = module.app_site.distribution_id
+}
+
+output "admin_url" {
+  description = "Address of the admin console."
+  value       = module.admin_site.url
+}
+
+output "admin_bucket" {
+  description = "Bucket the admin build is uploaded to."
+  value       = module.admin_site.bucket_name
+}
+
+output "admin_distribution_id" {
+  description = "CloudFront distribution of the admin console, for invalidations."
+  value       = module.admin_site.distribution_id
 }
