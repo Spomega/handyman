@@ -9,10 +9,29 @@ locals {
   }
 }
 
-data "aws_region" "current" {}
+# ---------------------------------------------------------------------------
+# Web apps: the mobile-first app for clients and professionals, and the admin
+# console. No custom domain yet; both are served on *.cloudfront.net.
+# ---------------------------------------------------------------------------
 
-data "aws_region" "us_east_1" {
-  provider = aws.us_east_1
+module "app_site" {
+  source = "../../modules/frontend_site"
+
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+
+  name = "${local.name_prefix}-app"
 }
 
-# Module calls for the Handyman stack are added here in HAN-81.
+module "admin_site" {
+  source = "../../modules/frontend_site"
+
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+
+  name = "${local.name_prefix}-admin"
+}
