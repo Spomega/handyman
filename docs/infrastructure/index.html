@@ -1,0 +1,855 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Handyman AWS infrastructure</title>
+    <meta
+      name="claude:search"
+      content="A reference guide to the Handyman marketplace's serverless AWS infrastructure, written for junior developers. It shows end-to-end diagrams with AWS-style service icons for loading the web app, signing in and calling the API, storing data and files, background work, monitoring and shipping changes, with short explanations, a resource table and costs. Similar to an architecture overview or system design page."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#ffffff, #16191c);
+        --panel: light-dark(#d5dbe0, #22272c);
+        --ink: light-dark(#0b0d0f, #eef1f3);
+        --soft: light-dark(#46505a, #a9b3bc);
+        --line: light-dark(#9aa5ae, #4a535b);
+        --hot: #e8251a;
+        --card: light-dark(#eef1f3, #1d2125);
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      html {
+        scroll-padding-top: 72px;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.55 Inter,
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      .band {
+        padding-block: clamp(28px, 4vw, 64px);
+        padding-left: max(5vw, 16px);
+        padding-right: max(5vw, 16px);
+      }
+      .in {
+        max-width: 1240px;
+        margin: 0 auto;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: 'Inter Tight', Inter, sans-serif;
+        line-height: 1.08;
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(34px, 5vw, 52px);
+        font-weight: 700;
+      }
+      h2 {
+        font-size: clamp(26px, 3.2vw, 36px);
+        font-weight: 700;
+        margin-bottom: 10px;
+      }
+      h3 {
+        font-size: 19px;
+        margin: 22px 0 6px;
+      }
+      p {
+        margin: 0 0 12px;
+        max-width: 70ch;
+      }
+      .hero {
+        background: var(--panel);
+      }
+      .lead {
+        font-size: 18px;
+        color: var(--soft);
+        margin-top: 14px;
+      }
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 20px;
+        font-size: 14px;
+        color: var(--soft);
+        margin-top: 14px;
+      }
+      .meta b {
+        color: var(--ink);
+        font-weight: 600;
+      }
+      nav.scroll {
+        display: flex;
+        gap: 6px;
+        padding: 10px max(5vw, 16px);
+        background: var(--bg);
+        border-bottom: 1px solid var(--line);
+        position: sticky;
+        top: 0;
+        z-index: 2;
+      }
+      nav a {
+        flex: none;
+        color: var(--ink);
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 500;
+        padding: 12px 12px;
+        border-radius: 8px;
+      }
+      nav a:hover,
+      nav a:focus-visible {
+        background: var(--card);
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      figure {
+        margin: 20px 0 0;
+      }
+      .fig {
+        overflow-x: auto;
+        background: var(--bg);
+        border-radius: 16px;
+        padding: 14px;
+      }
+      .hero .fig {
+        padding: 18px;
+      }
+      svg.dg {
+        display: block;
+        width: 100%;
+        height: auto;
+        min-width: 640px;
+        margin: 0 auto;
+
+        color: var(--ink);
+      }
+      .dg .ln {
+        fill: none;
+        stroke: var(--line);
+        stroke-width: 2;
+      }
+      .dg .dash {
+        stroke-dasharray: 6 5;
+      }
+      .dg .hot {
+        stroke: var(--hot);
+        stroke-width: 2.5;
+      }
+      .dg .nl {
+        font:
+          600 14px Inter,
+          sans-serif;
+        fill: currentColor;
+      }
+      .dg .ns {
+        font:
+          13px Inter,
+          sans-serif;
+        fill: var(--soft);
+      }
+      .dg .el {
+        font:
+          500 13px Inter,
+          sans-serif;
+        fill: currentColor;
+        paint-order: stroke;
+        stroke: var(--bg);
+        stroke-width: 5px;
+        stroke-linejoin: round;
+      }
+      .dg .grp {
+        fill: none;
+        stroke: var(--line);
+        stroke-dasharray: 3 4;
+      }
+      .dg .gt {
+        font:
+          600 13px Inter,
+          sans-serif;
+        fill: var(--soft);
+      }
+      figcaption {
+        font-size: 14px;
+        color: var(--soft);
+        margin-top: 10px;
+        max-width: 80ch;
+      }
+      .note {
+        font-size: 13px;
+        color: var(--soft);
+      }
+      .ideas {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+        gap: 14px;
+        margin-top: 20px;
+        padding: 0;
+        list-style: none;
+      }
+      .ideas li {
+        background: var(--card);
+        border-radius: 14px;
+        padding: 18px;
+      }
+      .ideas b {
+        display: block;
+        font-family: 'Inter Tight', Inter, sans-serif;
+        font-size: 18px;
+        margin-bottom: 4px;
+      }
+      section.band:nth-of-type(even) {
+        background: var(--card);
+      }
+      section.band:nth-of-type(even) .fig {
+        background: var(--bg);
+      }
+      .two {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px 40px;
+      }
+      @media (min-width: 980px) {
+        ul.pts {
+          columns: 2;
+          column-gap: 40px;
+        }
+        ul.pts li {
+          break-inside: avoid;
+        }
+      }
+      ul.pts {
+        padding-left: 20px;
+        margin: 8px 0 0;
+      }
+      ul.pts li {
+        margin-bottom: 8px;
+      }
+      .mod {
+        display: inline-block;
+        font-size: 13px;
+        font-weight: 600;
+        background: var(--panel);
+        color: var(--ink);
+        border-radius: 6px;
+        padding: 2px 8px;
+        margin-top: 6px;
+      }
+      code {
+        font:
+          14px ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          monospace;
+        overflow-wrap: anywhere;
+        background: var(--panel);
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 15px;
+        margin-top: 14px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 9px 10px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        font-weight: 600;
+        font-size: 14px;
+        color: var(--soft);
+      }
+      .costs {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+        gap: 14px;
+        margin-top: 16px;
+      }
+      .costs div {
+        background: var(--bg);
+        border-radius: 14px;
+        padding: 18px;
+      }
+      .costs strong {
+        display: block;
+        font-family: 'Inter Tight', Inter, sans-serif;
+        font-size: 34px;
+        line-height: 1.1;
+      }
+      .costs .warn strong {
+        color: var(--hot);
+      }
+      footer {
+        font-size: 14px;
+        color: var(--soft);
+      }
+      @media (max-width: 600px) {
+        table {
+          font-size: 13px;
+        }
+        .stack thead {
+          display: none;
+        }
+        .stack tr {
+          display: grid;
+          padding-block: 10px;
+          border-bottom: 1px solid var(--line);
+        }
+        .stack td {
+          display: flow-root;
+          border: 0;
+          padding: 3px 0;
+          padding-inline-start: 8em;
+          text-align: start;
+        }
+        .stack td::before {
+          content: attr(data-l);
+          float: inline-start;
+          width: 7.5em;
+          margin-inline-start: -8em;
+          white-space: normal;
+          color: var(--soft);
+        }
+        .stack td:empty {
+          display: none;
+        }
+      }
+    </style>
+    <script>
+      new MutationObserver(() => {
+        for (const c of document.querySelectorAll('.stack td:not([data-l])')) {
+          let i = 0,
+            p = c;
+          while ((p = p.previousElementSibling)) i += p.colSpan;
+          c.dataset.l = c.closest('table').rows[0].cells[i]?.textContent || '';
+        }
+      }).observe(document, { childList: true, subtree: true });
+    </script>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <marker
+          id="a"
+          viewBox="0 0 10 10"
+          refX="9"
+          refY="5"
+          markerWidth="7"
+          markerHeight="7"
+          orient="auto-start-reverse"
+        >
+          <path d="M0 0L10 5 0 10z" fill="var(--line)" />
+        </marker>
+        <marker
+          id="ahot"
+          viewBox="0 0 10 10"
+          refX="9"
+          refY="5"
+          markerWidth="7"
+          markerHeight="7"
+          orient="auto-start-reverse"
+        >
+          <path d="M0 0L10 5 0 10z" fill="#e8251a" />
+        </marker>
+        <symbol id="i-cloudfront" viewBox="0 0 64 64"><rect width="64" height="64" rx="13" fill="#8C4FFF"/><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="15"/><ellipse cx="32" cy="32" rx="6.5" ry="15"/><path d="M17 32h30"/></g></symbol><symbol id="i-s3" viewBox="0 0 64 64"><rect width="64" height="64" rx="13" fill="#7AA116"/><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="32" cy="21" rx="14" ry="4.5"/><path d="M18 21l3.5 23c.5 3 21.5 3 22 0L46 21"/></g></symbol><symbol id="i-cognito" viewBox="0 0 64 64"><rect width="64" height="64" rx="13" fill="#DD344C"/><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="24" r="7"/><path d="M18 47c2-10 26-10 28 0"/></g></symbol><symbol id="i-apigw" viewBox="0 0 64 64"><rect width="64" height="64" rx="13" fill="#E7157B"/><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M25 18l-9 14 9 14M39 18l9 14-9 14M29 44l6-24"/></g></symbol><symbol id="i-lambda" viewBox="0 0 64 64"><rect width="64" height="64" rx="13" fill="#ED7100"/><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 17h8l16 29h5M31 27L20 46"/></g></symbol><symbol id="i-dynamodb" viewBox="0 0 64 64"><rect width="64" height="64" rx="13" fill="#C925D1"/><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="32" cy="19" rx="14" ry="5"/><path d="M18 19v26c0 6.5 28 6.5 28 0V19M18 32c0 6.5 28 6.5 28 0"/></g></symbol><symbol id="i-sqs" viewBox="0 0 64 64"><rect width="64" height="64" rx="13" fill="#E7157B"/><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="21" width="32" height="23" rx="2"/><path d="M16 23l16 12 16-12"/></g></symbol><symbol id="i-scheduler" viewBox="0 0 64 64"><rect width="64" height="64" rx="13" fill="#E7157B"/><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="15"/><path d="M32 23v10l7 5"/></g></symbol><symbol id="i-ssm" viewBox="0 0 64 64"><rect width="64" height="64" rx="13" fill="#E7157B"/><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="23" cy="32" r="7"/><path d="M30 32h18M42 32v7M47 32v5"/></g></symbol><symbol id="i-kms" viewBox="0 0 64 64"><rect width="64" height="64" rx="13" fill="#DD344C"/><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="20" y="30" width="24" height="18" rx="3"/><path d="M25 30v-6a7 7 0 0 1 14 0v6M32 37v4"/></g></symbol><symbol id="i-cloudwatch" viewBox="0 0 64 64"><rect width="64" height="64" rx="13" fill="#E7157B"/><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M16 44h32M17 38l9-10 8 6 13-15"/></g></symbol><symbol id="i-xray" viewBox="0 0 64 64"><rect width="64" height="64" rx="13" fill="#E7157B"/><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="12"/><path d="M32 14v8M32 42v8M14 32h8M42 32h8"/></g></symbol><symbol id="i-sns" viewBox="0 0 64 64"><rect width="64" height="64" rx="13" fill="#E7157B"/><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M17 27h7l17-10v30l-17-10h-7zM24 37l3 10"/></g></symbol><symbol id="i-iam" viewBox="0 0 64 64"><rect width="64" height="64" rx="13" fill="#DD344C"/><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="20" y="14" width="24" height="36" rx="4"/><circle cx="32" cy="28" r="5"/><path d="M25 42h14"/></g></symbol><symbol id="i-user" viewBox="0 0 64 64"><rect width="64" height="64" rx="13" fill="#4B5563"/><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="22" y="13" width="20" height="38" rx="4"/><path d="M29 45h6"/></g></symbol><symbol id="i-email" viewBox="0 0 64 64"><rect width="64" height="64" rx="13" fill="#4B5563"/><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="21" width="32" height="23" rx="2"/><path d="M16 23l16 12 16-12"/></g></symbol><symbol id="i-github" viewBox="0 0 64 64"><rect width="64" height="64" rx="13" fill="#24292F"/><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="23" cy="18" r="4"/><circle cx="23" cy="46" r="4"/><circle cx="42" cy="24" r="4"/><path d="M23 22v20M42 28c0 9-19 6-19 14"/></g></symbol><symbol id="i-check" viewBox="0 0 64 64"><rect width="64" height="64" rx="13" fill="#24292F"/><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="15"/><path d="M25 32l5 5 10-11"/></g></symbol><symbol id="i-cloud" viewBox="0 0 64 64"><rect width="64" height="64" rx="13" fill="#232F3E"/><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 44h22a8 8 0 0 0 0-16 11 11 0 0 0-21-2 9 9 0 0 0-1 18z"/></g></symbol><symbol id="i-actions" viewBox="0 0 64 64"><rect width="64" height="64" rx="13" fill="#24292F"/><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="15"/><path d="M28 25l10 7-10 7z"/></g></symbol>
+      </defs>
+    </svg>
+
+    <header class="band hero">
+      <div class="in">
+        <h1>Handyman AWS infrastructure</h1>
+        <p class="lead">
+          Everything runs serverless in one AWS account, in <b>eu-west-1</b> (Ireland). There are no
+          servers to patch, and almost nothing costs money while nobody is using it. Terraform
+          builds it all, and a person approves every change.
+        </p>
+        <div class="meta">
+          <span><b>Updated</b> 13 Dec 2026</span><span><b>Covers</b> HAN-80, HAN-81, HAN-82</span
+          ><span><b>Code</b> <code>infra/</code> in the handyman repository</span
+          ><span><b>Environments</b> dev and prod, built the same way</span>
+        </div>
+        <figure>
+          <div class="fig"><svg viewBox="0 0 1060 860" role="img" aria-label="Overview: the browser loads the app from CloudFront and S3, signs in with Cognito, and calls API Gateway, which routes to Lambda functions that use DynamoDB, S3 uploads, Parameter Store, SQS and EventBridge Scheduler. CloudWatch watches everything and sends alarms through SNS." class="dg" style="max-width:1219px"><rect x="690" y="228" width="168" height="418" rx="14" class="grp"/><text x="704" y="250" class="gt">Data and keys</text><rect x="912" y="392" width="142" height="380" rx="14" class="grp"/><text x="926" y="414" class="gt">Watches it all</text><polyline points="62,288 62,102 238,102" class="ln" marker-end="url(#a)"/><text x="150" y="94" text-anchor="middle" class="el">1  load the app</text><polyline points="326,102 458,102" class="ln" marker-end="url(#a)"/><text x="392" y="94" text-anchor="middle" class="el">read files</text><polyline points="106,332 238,332" class="ln" marker-end="url(#a)"/><text x="172" y="324" text-anchor="middle" class="el">2  sign in → token</text><polyline points="62,420 62,562 238,562" class="ln" marker-end="url(#a)"/><text x="150" y="554" text-anchor="middle" class="el">3  call with token</text><polyline points="282,518 282,420" class="ln dash" marker-end="url(#a)"/><text x="290" y="473" text-anchor="start" class="el">check token</text><polyline points="326,562 458,562" class="ln" marker-end="url(#a)"/><text x="392" y="554" text-anchor="middle" class="el">route</text><polyline points="546,562 640,562 640,302 718,302" class="ln" marker-end="url(#a)"/><polyline points="546,562 640,562 640,432 718,432" class="ln" marker-end="url(#a)"/><polyline points="546,562 718,562" class="ln" marker-end="url(#a)"/><text x="592" y="554" text-anchor="middle" class="el">data, files, keys</text><polyline points="468,650 439,728" class="ln dash" marker-end="url(#a)" marker-start="url(#a)"/><text x="448" y="693" text-anchor="end" class="el">queue work</text><polyline points="573,728 540,650" class="ln dash" marker-end="url(#a)"/><text x="562" y="693" text-anchor="start" class="el">release due</text><polyline points="992,550 992,638" class="ln" marker-end="url(#a)"/><text x="992" y="586" text-anchor="middle" class="el">alarm fires</text><use href="#i-user" x="30" y="300" width="64" height="64"/><text x="62" y="384" text-anchor="middle" class="nl">Phone or laptop</text><text x="62" y="400" text-anchor="middle" class="ns">the PWA and admin</text><use href="#i-cloudfront" x="250" y="70" width="64" height="64"/><text x="282" y="154" text-anchor="middle" class="nl">CloudFront</text><text x="282" y="170" text-anchor="middle" class="ns">app + admin sites</text><use href="#i-s3" x="470" y="70" width="64" height="64"/><text x="502" y="154" text-anchor="middle" class="nl">S3</text><text x="502" y="170" text-anchor="middle" class="ns">web files</text><use href="#i-cognito" x="250" y="300" width="64" height="64"/><text x="282" y="384" text-anchor="middle" class="nl">Cognito</text><text x="282" y="400" text-anchor="middle" class="ns">2 user pools</text><use href="#i-apigw" x="250" y="530" width="64" height="64"/><text x="282" y="614" text-anchor="middle" class="nl">API Gateway</text><text x="282" y="630" text-anchor="middle" class="ns">HTTP + WebSocket</text><use href="#i-lambda" x="470" y="530" width="64" height="64"/><text x="502" y="614" text-anchor="middle" class="nl">Lambda</text><text x="502" y="630" text-anchor="middle" class="ns">8 functions</text><use href="#i-dynamodb" x="730" y="270" width="64" height="64"/><text x="762" y="354" text-anchor="middle" class="nl">DynamoDB</text><text x="762" y="370" text-anchor="middle" class="ns">one table</text><use href="#i-s3" x="730" y="400" width="64" height="64"/><text x="762" y="484" text-anchor="middle" class="nl">S3</text><text x="762" y="500" text-anchor="middle" class="ns">uploads</text><use href="#i-ssm" x="730" y="530" width="64" height="64"/><text x="762" y="614" text-anchor="middle" class="nl">Parameter Store</text><text x="762" y="630" text-anchor="middle" class="ns">provider keys</text><use href="#i-sqs" x="390" y="740" width="64" height="64"/><text x="422" y="824" text-anchor="middle" class="nl">SQS</text><text x="422" y="840" text-anchor="middle" class="ns">work queues</text><use href="#i-scheduler" x="560" y="740" width="64" height="64"/><text x="592" y="824" text-anchor="middle" class="nl">Scheduler</text><text x="592" y="840" text-anchor="middle" class="ns">payment release</text><use href="#i-cloudwatch" x="960" y="430" width="64" height="64"/><text x="992" y="514" text-anchor="middle" class="nl">CloudWatch</text><text x="992" y="530" text-anchor="middle" class="ns">logs, alarms</text><use href="#i-sns" x="960" y="650" width="64" height="64"/><text x="992" y="734" text-anchor="middle" class="nl">SNS</text><text x="992" y="750" text-anchor="middle" class="ns">alert email</text></svg></div>
+          <figcaption>
+            The whole system on one page. Numbers 1 to 3 show what happens when someone opens the
+            app. Dashed arrows are checks or background work that happen out of the user's sight.
+            Each part is explained further down.
+          </figcaption>
+        </figure>
+        <p class="note" style="margin-top: 8px">
+          Icons are simplified stand-ins drawn in the AWS service-category colours: orange for
+          compute, green for storage, purple for databases and networking, red for security, pink
+          for messaging and management.
+        </p>
+      </div>
+    </header>
+
+    <nav class="scroll" aria-label="Sections">
+      <a href="#ideas">Key ideas</a><a href="#web">Web apps</a><a href="#signin">Sign-in and API</a
+      ><a href="#data">Data and files</a><a href="#background">Background work</a
+      ><a href="#watch">Monitoring</a><a href="#ship">Shipping changes</a
+      ><a href="#names">Names and modules</a><a href="#cost">Cost</a
+      ><a href="#update">Updating this page</a>
+    </nav>
+
+    <main>
+      <section class="band" id="ideas">
+        <div class="in">
+          <h2>Five things to remember</h2>
+          <ul class="ideas">
+            <li>
+              <b>The browser only talks to three things</b>CloudFront for the web files, Cognito to
+              sign in, and API Gateway for everything else. The one exception is file uploads, which
+              go straight to S3 using a short-lived link.
+            </li>
+            <li>
+              <b>Each feature area has one Lambda function</b>Accounts, professionals, search, jobs,
+              payments, chat and admin each have one function, and <code>workers</code> handles
+              queues. A new endpoint is a new route in code, not a Terraform change.
+            </li>
+            <li>
+              <b>All data lives in one DynamoDB table</b>Users, jobs, quotes, messages, payments and
+              settings share one table, told apart by their keys (<code>PK</code> and
+              <code>SK</code>).
+            </li>
+            <li>
+              <b>Slow or risky work goes through a queue</b>Payment webhooks and notifications go on
+              SQS. A message that keeps failing is parked in a dead-letter queue, and an alarm goes
+              off.
+            </li>
+            <li>
+              <b>Nothing deploys by itself</b>Merging to <code>main</code> only runs checks. A
+              person starts the Terraform workflow, reads the plan and approves it.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="band" id="web">
+        <div class="in two">
+          <div>
+            <h2>The web apps are files served by CloudFront</h2>
+            <figure>
+              <div class="fig"><svg viewBox="0 0 760 210" role="img" aria-label="A browser request goes to CloudFront, which reads the file from a private S3 bucket." class="dg" style="max-width:874px"><polyline points="106,82 318,82" class="ln" marker-end="url(#a)"/><text x="212" y="74" text-anchor="middle" class="el">GET /jobs/123</text><polyline points="406,82 618,82" class="ln" marker-end="url(#a)"/><text x="512" y="74" text-anchor="middle" class="el">signed read (OAC)</text><use href="#i-user" x="30" y="50" width="64" height="64"/><text x="62" y="134" text-anchor="middle" class="nl">Browser</text><use href="#i-cloudfront" x="330" y="50" width="64" height="64"/><text x="362" y="134" text-anchor="middle" class="nl">CloudFront</text><text x="362" y="150" text-anchor="middle" class="ns">cache at the edge</text><use href="#i-s3" x="630" y="50" width="64" height="64"/><text x="662" y="134" text-anchor="middle" class="nl">S3 bucket</text><text x="662" y="150" text-anchor="middle" class="ns">private</text></svg></div>
+              <figcaption>CloudFront is the only thing allowed to read the buckets.</figcaption>
+            </figure>
+          </div>
+          <div>
+            <h3>What happens</h3>
+            <ul class="pts">
+              <li>
+                There are two sites, each with its own CloudFront distribution and S3 bucket: the
+                <b>app</b> (a mobile-first PWA for clients and professionals) and the
+                <b>admin</b> console for staff.
+              </li>
+              <li>
+                The buckets are private. CloudFront signs its reads with
+                <b>Origin Access Control</b>, so nobody can fetch files from S3 directly.
+              </li>
+              <li>
+                Angular's hashed files (<code>main-ABC123.js</code>) are cached at the edge.
+                <code>index.html</code>, the service-worker files and the manifest are never cached,
+                so a deploy shows up straight away.
+              </li>
+              <li>
+                Deep links such as <code>/jobs/123</code> don't exist as files. When S3 answers 403
+                or 404, CloudFront returns <code>index.html</code> and Angular's router shows the
+                right screen.
+              </li>
+              <li>
+                There's no custom domain yet; the sites use <code>*.cloudfront.net</code>. When
+                there is one, its certificate must be created in <b>us-east-1</b>, because that's
+                where CloudFront reads certificates from.
+              </li>
+            </ul>
+            <span class="mod">module: frontend_site</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="signin">
+        <div class="in two">
+          <div>
+            <h2>A request only reaches code after its token is checked</h2>
+            <figure>
+              <div class="fig"><svg viewBox="0 0 900 400" role="img" aria-label="Sign-in flow: the browser signs in with Cognito, sends the token with each API call, API Gateway checks it, and the module function handles the route." class="dg" style="max-width:1035px"><polyline points="62,148 62,52 318,52" class="ln" marker-end="url(#a)"/><text x="190" y="44" text-anchor="middle" class="el">1  sign in</text><polyline points="318,74 150,74 150,175 106,175" class="ln" marker-end="url(#a)"/><text x="234" y="92" text-anchor="middle" class="el">2  ID + access token</text><polyline points="62,268 62,302 318,302" class="ln" marker-end="url(#a)"/><text x="190" y="294" text-anchor="middle" class="el">3  GET /jobs/42 + token</text><polyline points="362,258 362,140" class="ln dash" marker-end="url(#a)"/><text x="370" y="203" text-anchor="start" class="el">4  token valid?</text><polyline points="406,302 588,302" class="ln" marker-end="url(#a)"/><text x="497" y="294" text-anchor="middle" class="el">5  ANY /jobs/{proxy+}</text><polyline points="676,302 798,302" class="ln" marker-end="url(#a)"/><text x="737" y="294" text-anchor="middle" class="el">6  query</text><use href="#i-user" x="30" y="160" width="64" height="64"/><text x="62" y="244" text-anchor="middle" class="nl">Browser</text><use href="#i-cognito" x="330" y="20" width="64" height="64"/><text x="362" y="104" text-anchor="middle" class="nl">Cognito</text><text x="362" y="120" text-anchor="middle" class="ns">users or admins pool</text><use href="#i-apigw" x="330" y="270" width="64" height="64"/><text x="362" y="354" text-anchor="middle" class="nl">API Gateway</text><text x="362" y="370" text-anchor="middle" class="ns">JWT authorizer</text><use href="#i-lambda" x="600" y="270" width="64" height="64"/><text x="632" y="354" text-anchor="middle" class="nl">jobs function</text><text x="632" y="370" text-anchor="middle" class="ns">router</text><use href="#i-dynamodb" x="810" y="270" width="64" height="64"/><text x="842" y="354" text-anchor="middle" class="nl">DynamoDB</text></svg></div>
+              <figcaption>
+                API Gateway refuses a request with a missing or invalid token before any function
+                runs, so you don't pay for it.
+              </figcaption>
+            </figure>
+          </div>
+          <div>
+            <h3>What happens</h3>
+            <ul class="pts">
+              <li>
+                <b>Cognito</b> has two user pools. <b>users</b> holds clients and professionals,
+                with optional two-step sign-in; <b>admins</b> holds staff, and two-step sign-in is
+                required.
+              </li>
+              <li>
+                After sign-in, the browser sends the token in the <code>Authorization</code> header.
+                API Gateway's <b>JWT authorizer</b> checks it against the right pool. The admin
+                routes accept admin tokens only.
+              </li>
+              <li>
+                Each module has just two routes in API Gateway: <code>ANY /jobs</code> and
+                <code>ANY /jobs/{proxy+}</code>. The function's own router picks the handler, for
+                example <code>GET /jobs/{id}</code>.
+              </li>
+              <li>
+                <code>GET /&lt;module&gt;/health</code> needs no token. Browser preflight requests
+                (<code>OPTIONS</code>) get a 204, and API Gateway adds the CORS headers for the app
+                and admin addresses only.
+              </li>
+              <li>
+                Chat and live updates use a separate <b>WebSocket API</b> (stage <code>live</code>),
+                handled by the chat function.
+              </li>
+              <li>
+                Requests are throttled to 50 a second, with bursts of up to 100. Functions run
+                Node.js 24 on arm64 with 256 MB of memory and a 30-second timeout.
+              </li>
+            </ul>
+            <p class="note">
+              The app still uses a placeholder sign-in until HAN-14, HAN-17 and HAN-19 connect it to
+              Cognito.
+            </p>
+            <span class="mod">modules: auth, api</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="data">
+        <div class="in two">
+          <div>
+            <h2>Data lives in one table, and files go straight to S3</h2>
+            <figure>
+              <div class="fig"><svg viewBox="0 0 760 330" role="img" aria-label="File uploads: the function hands the browser a short-lived pre-signed URL and the browser uploads straight to S3. ID documents are encrypted with a KMS key only the professionals function can use." class="dg" style="max-width:874px"><polyline points="106,60 318,60" class="ln" marker-end="url(#a)"/><text x="212" y="52" text-anchor="middle" class="el">1  ask to upload</text><polyline points="318,86 106,86" class="ln" marker-end="url(#a)"/><text x="212" y="104" text-anchor="middle" class="el">2  pre-signed URL</text><polyline points="62,148 62,232 318,232" class="ln hot" marker-end="url(#ahot)"/><text x="190" y="224" text-anchor="middle" class="el">3  PUT the file straight to S3</text><polyline points="406,232 618,232" class="ln" marker-end="url(#a)"/><text x="512" y="224" text-anchor="middle" class="el">encrypts ID docs</text><polyline points="406,72 618,72" class="ln" marker-end="url(#a)"/><text x="512" y="64" text-anchor="middle" class="el">save record</text><use href="#i-user" x="30" y="40" width="64" height="64"/><text x="62" y="124" text-anchor="middle" class="nl">Browser</text><use href="#i-lambda" x="330" y="40" width="64" height="64"/><text x="362" y="124" text-anchor="middle" class="nl">professionals</text><text x="362" y="140" text-anchor="middle" class="ns">function</text><use href="#i-s3" x="330" y="200" width="64" height="64"/><text x="362" y="284" text-anchor="middle" class="nl">S3 uploads</text><text x="362" y="300" text-anchor="middle" class="ns">versioned</text><use href="#i-kms" x="630" y="200" width="64" height="64"/><text x="662" y="284" text-anchor="middle" class="nl">KMS key</text><text x="662" y="300" text-anchor="middle" class="ns">ID documents only</text><use href="#i-dynamodb" x="630" y="40" width="64" height="64"/><text x="662" y="124" text-anchor="middle" class="nl">DynamoDB</text><text x="662" y="140" text-anchor="middle" class="ns">file record</text></svg></div>
+              <figcaption>
+                The browser never touches DynamoDB. For files, it gets a link that works for a few
+                minutes and uploads directly, so large photos never pass through Lambda.
+              </figcaption>
+            </figure>
+          </div>
+          <div>
+            <h3>What happens</h3>
+            <ul class="pts">
+              <li>
+                <b>DynamoDB</b>: one on-demand table (you pay per request) with keys
+                <code>PK</code> and <code>SK</code> and three indexes (<code>GSI1</code> to
+                <code>GSI3</code>). It has point-in-time recovery, a change stream, and automatic
+                deletion of items whose <code>expiresAt</code> has passed.
+              </li>
+              <li>
+                Examples of keys: <code>USER#&lt;id&gt;</code> / <code>PROFILE</code>,
+                <code>JOB#&lt;id&gt;</code> / <code>QUOTE#&lt;n&gt;</code>. Design the query first,
+                then the key.
+              </li>
+              <li>
+                <b>S3 uploads</b> keeps job photos and documents. It's versioned, and replaced files
+                are kept for 30 days. Only the app and admin sites may upload to it.
+              </li>
+              <li>
+                Files under <code>id-documents/</code> (Ghana Card images) are encrypted with their
+                own <b>KMS key</b>. Only the professionals function's role can use that key.
+              </li>
+              <li>
+                <b>Parameter Store</b> holds the Paystack, SMS and Google Maps keys. Terraform
+                creates them as empty placeholders, someone sets the real values by hand, and
+                functions read them at runtime. Secrets never go in code or Terraform state.
+              </li>
+              <li>
+                Every function has its own <b>IAM role</b> that allows only what that function
+                needs.
+              </li>
+            </ul>
+            <span class="mod">modules: data, storage, config</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="background">
+        <div class="in two">
+          <div>
+            <h2>Background work retries by itself and raises an alarm when it can't</h2>
+            <figure>
+              <div class="fig"><svg viewBox="0 0 960 420" role="img" aria-label="Background work: functions put messages on a queue, the workers function processes them in batches, and a message that fails five times moves to a dead-letter queue that raises an alarm. EventBridge Scheduler invokes the payments function when a held payment is due." class="dg" style="max-width:1104px"><polyline points="106,72 288,72" class="ln" marker-end="url(#a)"/><text x="197" y="64" text-anchor="middle" class="el">send message</text><polyline points="376,72 588,72" class="ln" marker-end="url(#a)"/><text x="482" y="64" text-anchor="middle" class="el">poll</text><polyline points="332,160 332,268" class="ln hot" marker-end="url(#ahot)"/><text x="340" y="218" text-anchor="start" class="el">failed 5 times</text><polyline points="376,312 588,312" class="ln dash" marker-end="url(#a)"/><text x="482" y="304" text-anchor="middle" class="el">watched</text><polyline points="892,160 892,268" class="ln" marker-end="url(#a)"/><text x="900" y="218" text-anchor="start" class="el">at releaseAt</text><use href="#i-lambda" x="30" y="40" width="64" height="64"/><text x="62" y="124" text-anchor="middle" class="nl">jobs, payments…</text><text x="62" y="140" text-anchor="middle" class="ns">any function</text><use href="#i-sqs" x="300" y="40" width="64" height="64"/><text x="332" y="124" text-anchor="middle" class="nl">Queue</text><text x="332" y="140" text-anchor="middle" class="ns">payment-events, notifications</text><use href="#i-lambda" x="600" y="40" width="64" height="64"/><text x="632" y="124" text-anchor="middle" class="nl">workers</text><text x="632" y="140" text-anchor="middle" class="ns">batches of 10</text><use href="#i-sqs" x="300" y="280" width="64" height="64"/><text x="332" y="364" text-anchor="middle" class="nl">Dead-letter queue</text><text x="332" y="380" text-anchor="middle" class="ns">kept 14 days</text><use href="#i-cloudwatch" x="600" y="280" width="64" height="64"/><text x="632" y="364" text-anchor="middle" class="nl">Alarm</text><text x="632" y="380" text-anchor="middle" class="ns">DLQ not empty</text><use href="#i-lambda" x="860" y="280" width="64" height="64"/><text x="892" y="364" text-anchor="middle" class="nl">payments</text><text x="892" y="380" text-anchor="middle" class="ns">release</text><use href="#i-scheduler" x="860" y="40" width="64" height="64"/><text x="892" y="124" text-anchor="middle" class="nl">Scheduler</text><text x="892" y="140" text-anchor="middle" class="ns">one per payment</text></svg></div>
+              <figcaption>
+                The red arrow is the failure path: after five failed attempts a message is parked,
+                kept for 14 days and reported.
+              </figcaption>
+            </figure>
+          </div>
+          <div>
+            <h3>What happens</h3>
+            <ul class="pts">
+              <li>
+                There are two <b>SQS</b> queues: <code>payment-events</code> (Paystack webhooks) and
+                <code>notifications</code> (SMS, email and push to send).
+              </li>
+              <li>
+                The <b>workers</b> function reads up to 10 messages at a time and reports which ones
+                failed. Only those are retried, so one bad message doesn't block the rest.
+              </li>
+              <li>
+                Each queue has a <b>dead-letter queue</b> (DLQ). A message lands there after five
+                failed attempts and stays for 14 days so you can find out why.
+              </li>
+              <li>
+                <b>EventBridge Scheduler</b> releases held payments. When a payment is taken, the
+                payments function creates one schedule for its release time. Terraform only creates
+                the schedule group, the role the schedules run as and their own dead-letter queue.
+              </li>
+              <li>
+                A daily safety sweep at 06:00 Accra time is built but switched off until payments
+                are built (HAN-8).
+              </li>
+            </ul>
+            <span class="mod">module: messaging</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="watch">
+        <div class="in two">
+          <div>
+            <h2>If something breaks, you get an email</h2>
+            <figure>
+              <div class="fig"><svg viewBox="0 0 900 200" role="img" aria-label="Monitoring: functions and the API send logs, metrics and traces to CloudWatch; alarms notify an SNS topic that emails the team." class="dg" style="max-width:1035px"><polyline points="106,72 268,72" class="ln" marker-end="url(#a)"/><text x="187" y="64" text-anchor="middle" class="el">logs + traces</text><polyline points="356,72 518,72" class="ln" marker-end="url(#a)"/><text x="437" y="64" text-anchor="middle" class="el">threshold crossed</text><polyline points="606,72 768,72" class="ln hot" marker-end="url(#ahot)"/><text x="687" y="64" text-anchor="middle" class="el">notify</text><use href="#i-lambda" x="30" y="40" width="64" height="64"/><text x="62" y="124" text-anchor="middle" class="nl">Functions</text><text x="62" y="140" text-anchor="middle" class="ns">+ API Gateway</text><use href="#i-cloudwatch" x="280" y="40" width="64" height="64"/><text x="312" y="124" text-anchor="middle" class="nl">CloudWatch</text><text x="312" y="140" text-anchor="middle" class="ns">logs, metrics, X-Ray</text><use href="#i-cloudwatch" x="530" y="40" width="64" height="64"/><text x="562" y="124" text-anchor="middle" class="nl">Alarms</text><text x="562" y="140" text-anchor="middle" class="ns">errors, DLQ, 5xx</text><use href="#i-sns" x="780" y="40" width="64" height="64"/><text x="812" y="124" text-anchor="middle" class="nl">SNS topic</text><text x="812" y="140" text-anchor="middle" class="ns">email</text></svg></div>
+              <figcaption>
+                Alarms send an email both when they go off and when things are back to normal.
+              </figcaption>
+            </figure>
+          </div>
+          <div>
+            <h3>What is watched</h3>
+            <ul class="pts">
+              <li>
+                <b>Logs</b>: every function and the HTTP API write to CloudWatch Logs, kept for 30
+                days. Dev logs at DEBUG and prod at INFO.
+              </li>
+              <li>
+                <b>Traces</b>: X-Ray is on for every function, so you can follow one request through
+                the system.
+              </li>
+              <li>
+                <b>Alarms</b>: one for errors in each function, one for each dead-letter queue that
+                has messages, one for failed payment releases, and one for HTTP 5xx errors from the
+                API.
+              </li>
+              <li>
+                Alarms publish to the <code>alerts</code> <b>SNS</b> topic, which emails the
+                addresses in the <code>ALERT_EMAILS</code> GitHub secret. Each address has to
+                confirm its subscription once.
+              </li>
+            </ul>
+            <span class="mod">module: observability</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="ship">
+        <div class="in two">
+          <div>
+            <h2>Changes reach AWS only after a person approves the plan</h2>
+            <figure>
+              <div class="fig"><svg viewBox="0 0 1000 430" role="img" aria-label="Shipping: every pull request runs the CI checks; merging deploys nothing. A person starts the Terraform workflow, which saves the plan, waits for approval, then applies it with the deploy role." class="dg" style="max-width:1150px"><polyline points="106,72 248,72" class="ln" marker-end="url(#a)"/><text x="177" y="64" text-anchor="middle" class="el">every push</text><polyline points="336,72 478,72" class="ln" marker-end="url(#a)"/><text x="407" y="64" text-anchor="middle" class="el">merge</text><polyline points="522,160 522,268" class="ln" marker-end="url(#a)"/><text x="530" y="218" text-anchor="start" class="el">Run workflow</text><polyline points="478,312 336,312" class="ln dash" marker-end="url(#a)" marker-start="url(#a)"/><text x="407" y="304" text-anchor="middle" class="el">save plan</text><polyline points="566,312 688,312" class="ln" marker-end="url(#a)"/><text x="627" y="304" text-anchor="middle" class="el">waits</text><polyline points="776,312 888,312" class="ln hot" marker-end="url(#ahot)"/><text x="832" y="304" text-anchor="middle" class="el">deploy role</text><use href="#i-github" x="30" y="40" width="64" height="64"/><text x="62" y="124" text-anchor="middle" class="nl">Pull request</text><use href="#i-actions" x="260" y="40" width="64" height="64"/><text x="292" y="124" text-anchor="middle" class="nl">CI checks</text><text x="292" y="140" text-anchor="middle" class="ns">lint, test, build, Trivy</text><use href="#i-github" x="490" y="40" width="64" height="64"/><text x="522" y="124" text-anchor="middle" class="nl">main</text><text x="522" y="140" text-anchor="middle" class="ns">nothing deploys</text><use href="#i-actions" x="490" y="280" width="64" height="64"/><text x="522" y="364" text-anchor="middle" class="nl">Terraform plan</text><text x="522" y="380" text-anchor="middle" class="ns">started by hand</text><use href="#i-s3" x="260" y="280" width="64" height="64"/><text x="292" y="364" text-anchor="middle" class="nl">State bucket</text><text x="292" y="380" text-anchor="middle" class="ns">state + saved plans</text><use href="#i-check" x="700" y="280" width="64" height="64"/><text x="732" y="364" text-anchor="middle" class="nl">Your approval</text><text x="732" y="380" text-anchor="middle" class="ns">GitHub environment</text><use href="#i-cloud" x="900" y="280" width="64" height="64"/><text x="932" y="364" text-anchor="middle" class="nl">AWS</text><text x="932" y="380" text-anchor="middle" class="ns">apply + upload</text></svg></div>
+              <figcaption>
+                GitHub signs in to AWS with OpenID Connect and gets short-lived credentials. No AWS
+                keys are stored anywhere.
+              </figcaption>
+            </figure>
+          </div>
+          <div>
+            <h3>What happens</h3>
+            <ul class="pts">
+              <li>
+                Every pull request runs <b>CI</b>, which only checks the areas that changed:
+                formatting, the frontend, the backend and contracts, and infrastructure (fmt,
+                validate, tflint and the Trivy security scan). A failed check blocks the merge.
+              </li>
+              <li>Merging to <code>main</code> deploys nothing.</li>
+              <li>
+                To deploy, run <b>Terraform</b> from the Actions tab (or
+                <code>gh workflow run terraform.yml</code>) and choose dev or prod. The plan job
+                uses the read-only role <code>handyman-github-plan</code> and posts the plan, with
+                private values removed.
+              </li>
+              <li>
+                The saved plan and the built code are stored in the state bucket. The apply job
+                waits for approval in the GitHub environment, runs only from <code>main</code>,
+                applies exactly that plan with <code>handyman-github-deploy-&lt;env&gt;</code>, and
+                then uploads the web apps.
+              </li>
+              <li>
+                Terraform state lives in the S3 bucket <code>handyman-tfstate-euw1</code>: one state
+                for dev, one for prod, and one for <code>bootstrap</code>, which holds the
+                account-wide pieces (the state bucket, the GitHub roles, and the budget alert).
+              </li>
+            </ul>
+            <span class="mod">workflows: ci.yml, terraform.yml</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="names">
+        <div class="in">
+          <h2>Every resource is named after its environment</h2>
+          <p>
+            Names follow <code>handyman-&lt;env&gt;-&lt;part&gt;</code>. Each row below is a
+            Terraform module in <code>infra/modules/</code>, and <code>infra/envs/dev</code> and
+            <code>infra/envs/prod</code> each call every module.
+          </p>
+          <div class="scroll">
+            <table class="stack">
+              <thead>
+                <tr>
+                  <th>Module</th>
+                  <th>AWS services</th>
+                  <th>What it creates (dev names)</th>
+                  <th>Prod differs by</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>frontend_site</td>
+                  <td>S3, CloudFront</td>
+                  <td>
+                    <code>handyman-dev-app</code>, <code>handyman-dev-admin</code> buckets and
+                    distributions
+                  </td>
+                  <td>Nothing</td>
+                </tr>
+                <tr>
+                  <td>auth</td>
+                  <td>Cognito</td>
+                  <td>
+                    Pools <code>handyman-dev-users</code> (groups client, professional) and
+                    <code>handyman-dev-admins</code> (group admin)
+                  </td>
+                  <td>Deletion protection on; no localhost sign-in addresses</td>
+                </tr>
+                <tr>
+                  <td>api</td>
+                  <td>API Gateway, Lambda, IAM</td>
+                  <td>
+                    <code>handyman-dev-http</code>, <code>handyman-dev-websocket</code>, 8 functions
+                    <code>handyman-dev-&lt;module&gt;</code>, one role each
+                  </td>
+                  <td>INFO logs instead of DEBUG</td>
+                </tr>
+                <tr>
+                  <td>data</td>
+                  <td>DynamoDB</td>
+                  <td>Table <code>handyman-dev</code></td>
+                  <td>Deletion protection on</td>
+                </tr>
+                <tr>
+                  <td>storage</td>
+                  <td>S3, KMS</td>
+                  <td>Bucket <code>handyman-dev-uploads</code> and the ID-document key</td>
+                  <td>Nothing</td>
+                </tr>
+                <tr>
+                  <td>messaging</td>
+                  <td>SQS, EventBridge Scheduler</td>
+                  <td>
+                    Queues <code>payment-events</code> and <code>notifications</code>, each with a
+                    <code>-dlq</code>, and schedule group <code>handyman-dev-payments</code>
+                  </td>
+                  <td>Nothing</td>
+                </tr>
+                <tr>
+                  <td>config</td>
+                  <td>Parameter Store</td>
+                  <td>
+                    <code>/handyman/dev/paystack/secret-key</code>, <code>…/sms/api-key</code>,
+                    <code>…/google-maps/api-key</code>
+                  </td>
+                  <td>Path <code>/handyman/prod/…</code></td>
+                </tr>
+                <tr>
+                  <td>observability</td>
+                  <td>CloudWatch, SNS</td>
+                  <td>Topic <code>handyman-dev-alerts</code> and the alarms</td>
+                  <td>Nothing</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="cost">
+        <div class="in">
+          <h2>An idle environment costs about a dollar or two a month</h2>
+          <p>
+            Almost everything is billed per use: requests, messages, storage and transfer. There's
+            no NAT gateway, no database server and no provisioned capacity. These are the only parts
+            that cost money with no traffic:
+          </p>
+          <div class="costs">
+            <div>
+              <strong>USD 1</strong>a month for the KMS key that encrypts ID documents, in each
+              environment.
+            </div>
+            <div>
+              <strong>USD 0.10</strong>a month for each alarm metric beyond the account's 10 free
+              ones. Dev uses 13, about USD 0.30.
+            </div>
+            <div class="warn">
+              <strong>USD 20</strong>the account budget. An email goes out before spending reaches
+              it.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="update">
+        <div class="in">
+          <h2>Keep this page true</h2>
+          <p>
+            This page is the reference for the infrastructure. When a pull request adds, removes or
+            reroutes something in <code>infra/modules/</code>, update the matching diagram and
+            section, and the date at the top, as part of the same change.
+          </p>
+          <p class="note">
+            Sources: the Terraform in <code>infra/</code>, the architecture document "Handyman — MVP
+            Technical Architecture", and the Jira tickets HAN-80, HAN-81 and HAN-82.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="band"><div class="in">Handyman · serverless on AWS · eu-west-1</div></footer>
+  </body>
+</html>
