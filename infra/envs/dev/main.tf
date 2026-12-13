@@ -52,6 +52,9 @@ module "storage" {
 
   name            = "${local.name_prefix}-uploads"
   allowed_origins = [module.app_site.url, module.admin_site.url]
+
+  # Only the verification function may encrypt and decrypt ID documents.
+  id_document_role_arns = [module.api.role_arns["professionals"]]
 }
 
 module "messaging" {
@@ -65,4 +68,67 @@ module "config" {
   source = "../../modules/config"
 
   path_prefix = "/handyman/${local.environment}"
+}
+
+# ---------------------------------------------------------------------------
+# Sign-in and the backend
+# ---------------------------------------------------------------------------
+
+module "auth" {
+  source = "../../modules/auth"
+
+  name_prefix         = local.name_prefix
+  app_url             = module.app_site.url
+  admin_url           = module.admin_site.url
+  local_dev_urls      = ["http://localhost:4200", "http://localhost:4201"]
+  deletion_protection = false
+}
+
+module "api" {
+  source = "../../modules/api"
+
+  name_prefix    = local.name_prefix
+  lambda_zip_dir = "${path.root}/../../../backend/dist"
+  log_level      = "DEBUG"
+  cors_origins   = [module.app_site.url, module.admin_site.url]
+
+  users = {
+    endpoint  = module.auth.user_pool_endpoint
+    client_id = module.auth.app_client_id
+    pool_arn  = module.auth.user_pool_arn
+  }
+
+  admins = {
+    endpoint  = module.auth.admin_pool_endpoint
+    client_id = module.auth.admin_client_id
+    pool_arn  = module.auth.admin_pool_arn
+  }
+
+  table = {
+    name = module.data.table_name
+    arn  = module.data.table_arn
+  }
+
+  uploads = {
+    bucket_name          = module.storage.bucket_name
+    bucket_arn           = module.storage.bucket_arn
+    id_documents_prefix  = module.storage.id_documents_prefix
+    id_documents_key_arn = module.storage.id_documents_key_arn
+  }
+
+  queues = {
+    urls = module.messaging.queue_urls
+    arns = module.messaging.queue_arns
+  }
+
+  payments_scheduling = {
+    group_name = module.messaging.schedule_group_name
+    group_arn  = module.messaging.schedule_group_arn
+    role_arn   = module.messaging.scheduler_role_arn
+  }
+
+  parameters = {
+    names = module.config.parameter_names
+    arns  = module.config.parameter_arns
+  }
 }

@@ -13,6 +13,8 @@ infra/
     storage/        Uploads bucket (pre-signed uploads) and the ID-documents KMS key
     messaging/      SQS queues with dead-letter queues, payment release schedule group and role
     config/         SSM SecureString parameters for provider keys (values set by hand)
+    auth/           Cognito user pools: users (clients, professionals) and admins (MFA required)
+    api/            Lambda functions (one per module, one role each), HTTP API, WebSocket API
   scripts/        deploy-frontend.sh: upload the Angular builds and refresh CloudFront
   .tflint.hcl     Lint rules for every root
 ```
@@ -80,6 +82,17 @@ The script reads the bucket and distribution from the environment's Terraform ou
 - `index.html` and the service worker files: `no-cache`.
 
 It then invalidates only the no-cache paths. Dev addresses are in `terraform -chdir=infra/envs/dev output`.
+
+## Backend deploys
+
+Each Lambda function is created from its zip in `backend/dist/`. Build and apply; Terraform updates only the functions whose zip changed:
+
+```sh
+npm run build -w backend
+AWS_PROFILE=spomega-login terraform -chdir=infra/envs/dev apply
+```
+
+The HTTP API sends `GET /<module>/health` to the function without a token, and `/<module>` and `/<module>/{proxy+}` (any method) through a Cognito JWT authorizer. The `admin` module uses the admins pool; the rest use the users pool. CORS preflights go through separate `OPTIONS` routes with no authorizer.
 
 Prod is wired to the same modules and planned in CI, but not applied until launch.
 
