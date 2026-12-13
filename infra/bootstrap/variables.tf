@@ -42,3 +42,9 @@ variable "monthly_budget_usd" {
   type        = number
   default     = 20
 }
+
+variable "github_subject_prefix" {
+  description = "Start of the OIDC subject claim for this repository (immutable form: repo:<owner>@<owner id>/<repo>@<repo id>). Read it with: gh api repos/<owner>/<repo>/actions/oidc/customization/sub."
+  type        = string
+  default     = "repo:Spomega@3873072/handyman@1475109655"
+}
