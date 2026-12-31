@@ -79,6 +79,8 @@ Before saying a change is done, run lint, typecheck, test and build for the work
 
 - Standalone components, signals, `inject()`, `ChangeDetectionStrategy.OnPush`, built-in control flow (`@if`, `@for`). No NgModules.
 - Lazy-load every route with `loadComponent`.
+- Design tokens (`--hm-*` colours, spacing, sizes, type) live in `projects/shared/src/styles/_tokens.scss`, used by both apps. Never hard-code a colour. Fonts are Manrope (headings) and Inter (body), bundled from `@fontsource-variable` so the PWA works offline.
+- Build screens from the shared `hm-` components (`hm-text-field`, `hm-segmented`, `hm-code-field`, `hm-button`, `hm-alert`, `hm-screen-header`, `hm-icon`). The form controls implement signal forms' `FormValueControl`, so bind them with `[formField]`. In development builds, `/dev/ui` shows them all.
 - `app` is mobile-first: base styles for small screens, then `min-width` media queries. Touch targets at least 48px.
 - Import shared code as `@handyman/shared` and contracts as `@handyman/contracts`. Both map to source in `frontend/tsconfig.json` paths, so there is no library build step.
 - The API base URL comes from the `API_BASE_URL` token, set from `src/environments/environment.ts`.

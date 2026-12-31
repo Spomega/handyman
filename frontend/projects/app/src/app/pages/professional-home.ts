@@ -1,14 +1,16 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { AuthService, PageShell } from '@handyman/shared';
+import { AuthService, Button, PageShell } from '@handyman/shared';
 
 @Component({
   selector: 'app-professional-home',
-  imports: [PageShell],
+  imports: [PageShell, Button],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hm-page-shell heading="Your jobs">
-      <button hmHeaderActions type="button" class="link" (click)="switchRole()">Switch role</button>
+      <hm-button hmHeaderActions inline type="button" variant="quiet" (click)="switchRole()"
+        >Switch role</hm-button
+      >
       <p>Job requests, quotes and payouts will appear here.</p>
     </hm-page-shell>
   `,

@@ -30,7 +30,11 @@
                 "input": "projects/app/public"
               }
             ],
-            "styles": ["projects/app/src/styles.scss"]
+            "styles": [
+              "@fontsource-variable/inter/wght.css",
+              "@fontsource-variable/manrope/wght.css",
+              "projects/app/src/styles.scss"
+            ]
           },
           "configurations": {
             "production": {
@@ -104,7 +108,11 @@
                 "input": "projects/admin/public"
               }
             ],
-            "styles": ["projects/admin/src/styles.scss"]
+            "styles": [
+              "@fontsource-variable/inter/wght.css",
+              "@fontsource-variable/manrope/wght.css",
+              "projects/admin/src/styles.scss"
+            ]
           },
           "configurations": {
             "production": {
