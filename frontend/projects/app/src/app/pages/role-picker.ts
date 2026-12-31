@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { AuthService, PageShell } from '@handyman/shared';
+import { AuthService, Button, PageShell } from '@handyman/shared';
 
 /**
  * Entry screen: the user chooses whether they need a job done or do the work.
@@ -8,14 +8,14 @@ import { AuthService, PageShell } from '@handyman/shared';
  */
 @Component({
   selector: 'app-role-picker',
-  imports: [PageShell],
+  imports: [PageShell, Button],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hm-page-shell heading="Handyman">
       <p>How will you use Handyman?</p>
       <div class="choices">
-        <button type="button" (click)="choose('client')">I need a job done</button>
-        <button type="button" (click)="choose('professional')">I am a professional</button>
+        <hm-button type="button" (click)="choose('client')">I need a job done</hm-button>
+        <hm-button type="button" (click)="choose('professional')">I am a professional</hm-button>
       </div>
     </hm-page-shell>
   `,

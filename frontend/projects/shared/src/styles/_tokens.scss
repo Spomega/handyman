@@ -1,0 +1,56 @@
+// Handyman design tokens (HAN-14), from the Stitch design system. Used by both apps
+// and every shared component. Use these variables, never hard-coded colours.
+//
+// Some values are darker than Stitch on purpose so text meets the 4.5:1 contrast
+// rule: white on #8b5cf6 is only 4.23:1, so buttons use --hm-primary instead.
+
+:root {
+  // Colour
+  --hm-brand: #8b5cf6; // decoration and icons, never behind white text
+  --hm-primary: #7c4ded; // buttons with white text
+  --hm-primary-hover: #6a37d4;
+  --hm-on-primary: #ffffff;
+  --hm-link: #6a37d4; // links, selected tab
+  --hm-link-hover: #5b2bbe;
+  --hm-text: #0f172a;
+  --hm-text-secondary: #475569;
+  --hm-placeholder: #64748b;
+  --hm-surface: #ffffff;
+  --hm-surface-container: #f1f5f9;
+  --hm-line: #e2e8f0; // dividers only
+  --hm-field-border: #8593a8;
+  --hm-error: #b91c1c;
+  --hm-error-surface: #fef2f2;
+  --hm-success: #047857;
+  --hm-success-surface: #ecfdf5;
+  --hm-info-surface: #f1f5f9;
+  --hm-focus: #6a37d4;
+
+  // Shape
+  --hm-radius-field: 12px;
+  --hm-radius-tab: 8px;
+
+  // Space
+  --hm-space-xs: 4px;
+  --hm-space-sm: 8px;
+  --hm-space-md: 16px;
+  --hm-space-lg: 24px;
+  --hm-space-xl: 32px;
+  --hm-page-padding: 24px;
+  --hm-block-gap: 18px;
+
+  // Sizes
+  --hm-control-height: 56px; // fields and buttons
+  --hm-tab-height: 48px; // tabs and icon buttons
+  --hm-code-height: 64px;
+
+  // Type: Manrope for headings, Inter for everything else. Bundled with the app
+  // (@fontsource-variable) so the PWA works offline.
+  --hm-font-heading: 'Manrope Variable', 'Manrope', system-ui, sans-serif;
+  --hm-font-body: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --hm-text-title: 700 28px/1.25 var(--hm-font-heading);
+  --hm-text-body: 400 16px/1.5 var(--hm-font-body);
+  --hm-text-label: 600 14px/1.4 var(--hm-font-body);
+  --hm-text-help: 400 14px/1.45 var(--hm-font-body);
+  --hm-text-button: 600 16px/1 var(--hm-font-body);
+}

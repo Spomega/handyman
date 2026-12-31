@@ -25,12 +25,13 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       justify-content: space-between;
       gap: 1rem;
       padding: 1rem;
-      background: var(--hm-primary, #0f5132);
+      background: var(--hm-primary, #7c4ded);
       color: var(--hm-on-primary, #fff);
     }
     h1 {
       margin: 0;
       font-size: 1.25rem;
+      color: inherit;
     }
     .hm-content {
       flex: 1;

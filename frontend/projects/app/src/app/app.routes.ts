@@ -20,5 +20,16 @@ export const routes: Routes = [
     canMatch: [roleGuard('professional')],
     loadComponent: () => import('./pages/professional-home').then((m) => m.ProfessionalHome),
   },
+  // Development-only gallery of the shared components (HAN-14). Production builds set
+  // ngDevMode to false, so the page is left out of the bundle entirely.
+  ...(typeof ngDevMode === 'undefined' || ngDevMode
+    ? [
+        {
+          path: 'dev/ui',
+          title: 'Components',
+          loadComponent: () => import('./pages/dev-ui').then((m) => m.DevUi),
+        },
+      ]
+    : []),
   { path: '**', redirectTo: '' },
 ];
