@@ -11,9 +11,14 @@
     "build": "node scripts/build.mjs"
   },
   "dependencies": {
+    "@aws-crypto/client-node": "^5.0.2",
     "@handyman/contracts": "*"
   },
   "devDependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1200.0",
+    "@aws-sdk/client-kms": "^3.1200.0",
+    "@aws-sdk/client-ssm": "^3.1200.0",
+    "@aws-sdk/util-dynamodb": "^3.996.12",
     "@types/aws-lambda": "^8.10.164",
     "@types/node": "^24.19.4",
     "@types/yazl": "^3.3.1",

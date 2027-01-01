@@ -36,6 +36,7 @@ frontend/                     Angular workspace (@handyman/frontend)
   projects/shared/            @handyman/shared: ApiClient, AuthService, UI. Selector prefix `hm`.
 backend/                      @handyman/backend: Lambda functions
   src/modules/<module>/handler.ts   One Lambda function per module
+  src/triggers/<name>/handler.ts    Cognito triggers on the users pool (pre sign-up, SMS sender, post confirmation)
   src/lib/                    router.ts (createModuleHandler), http.ts, health.ts
   scripts/build.mjs           esbuild bundle + zip per module into dist/<module>.zip
 packages/contracts/           @handyman/contracts: API types shared by frontend and backend

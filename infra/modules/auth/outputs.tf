@@ -47,3 +47,13 @@ output "admin_sign_in_domain" {
   description = "Hosted sign-in address for staff."
   value       = "https://${aws_cognito_user_pool_domain.admins.domain}.auth.${aws_cognito_user_pool.admins.region}.amazoncognito.com"
 }
+
+output "trigger_function_names" {
+  description = "Cognito trigger function names, by a short key (cognito-<trigger>). Each gets an errors alarm."
+  value       = { for key, function in aws_lambda_function.trigger : "cognito-${key}" => function.function_name }
+}
+
+output "sms_limit_metric" {
+  description = "Namespace and name of the metric counted when the daily SMS limit stops codes. Alarmed on in the observability module."
+  value       = local.sms_limit_metric
+}

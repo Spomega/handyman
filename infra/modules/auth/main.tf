@@ -3,7 +3,8 @@
 # - admins: staff, created by an administrator, with an authenticator app
 #   (TOTP) required as the second step (NFR-010)
 #
-# Social sign-in, Lambda triggers and SMS codes are added in HAN-1.
+# Lambda triggers and SMS codes (through Arkesel) are in triggers.tf (HAN-14).
+# Social sign-in is added in HAN-15.
 
 locals {
   pool_deletion_protection = var.deletion_protection ? "ACTIVE" : "INACTIVE"
@@ -19,10 +20,12 @@ resource "aws_cognito_user_pool" "users" {
   name                = "${var.name_prefix}-users"
   deletion_protection = local.pool_deletion_protection
 
-  # Sign in with email or phone number. This cannot change after creation;
-  # changing it means a new pool (open question Q-14 in the specification).
+  # Register and sign in with email or phone number (Q-14, decided 31 Dec
+  # 2026). This cannot change after creation. Whichever the user registers
+  # with is confirmed by a code: email through Cognito, SMS through the
+  # custom sender.
   username_attributes      = ["email", "phone_number"]
-  auto_verified_attributes = ["email"]
+  auto_verified_attributes = ["email", "phone_number"]
 
   username_configuration {
     case_sensitive = false
@@ -47,6 +50,24 @@ resource "aws_cognito_user_pool" "users" {
     recovery_mechanism {
       name     = "verified_email"
       priority = 1
+    }
+
+    # Users who registered by phone reset their password by SMS (HAN-19).
+    recovery_mechanism {
+      name     = "verified_phone_number"
+      priority = 2
+    }
+  }
+
+  # No sms_configuration (SNS): every SMS goes through the custom sender.
+  lambda_config {
+    kms_key_id        = aws_kms_key.sms_codes.arn
+    pre_sign_up       = aws_lambda_function.trigger["pre-sign-up"].arn
+    post_confirmation = aws_lambda_function.trigger["post-confirmation"].arn
+
+    custom_sms_sender {
+      lambda_arn     = aws_lambda_function.trigger["sms-sender"].arn
+      lambda_version = "V1_0"
     }
   }
 
