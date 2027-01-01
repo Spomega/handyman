@@ -82,6 +82,20 @@ module "auth" {
   admin_url           = module.admin_site.url
   local_dev_urls      = []
   deletion_protection = true
+
+  # Cognito triggers (HAN-14)
+  lambda_zip_dir = "${path.root}/../../../backend/dist"
+  log_level      = "INFO"
+
+  table = {
+    name = module.data.table_name
+    arn  = module.data.table_arn
+  }
+
+  sms_api_key_parameter = {
+    name = module.config.parameter_names["sms/api-key"]
+    arn  = module.config.parameter_arns["sms/api-key"]
+  }
 }
 
 module "api" {
@@ -143,7 +157,8 @@ module "observability" {
   name_prefix             = local.name_prefix
   environment             = local.environment
   alert_emails            = var.alert_emails
-  function_names          = module.api.function_names
+  function_names          = merge(module.api.function_names, module.auth.trigger_function_names)
+  sms_limit_metric        = module.auth.sms_limit_metric
   dead_letter_queue_names = module.messaging.dead_letter_queue_names
   http_api_id             = module.api.http_api_id
 }

@@ -1,5 +1,6 @@
 // Bundles each module's handler with esbuild and zips it to dist/<module>.zip.
-// Terraform (HAN-81) points each Lambda function at its zip.
+// Terraform (HAN-81) points each Lambda function at its zip. Cognito triggers
+// (src/triggers/<name>/handler.ts) are bundled the same way, to dist/<name>.zip.
 //
 // dist/<module>.sha256 holds a hash of the files inside the zip (not of the
 // zip). Terraform uses it as source_code_hash, so code is redeployed exactly
@@ -14,20 +15,20 @@ import { fileURLToPath } from 'node:url';
 import yazl from 'yazl';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const modulesDir = join(root, 'src/modules');
 const dist = join(root, 'dist');
 
 await rm(dist, { recursive: true, force: true });
-const modules = (await readdir(modulesDir, { withFileTypes: true }))
-  .filter((entry) => entry.isDirectory())
-  .map((entry) => entry.name);
+const functions = [
+  ...(await entries(join(root, 'src/modules'))),
+  ...(await entries(join(root, 'src/triggers'))),
+];
 
-for (const module of modules) {
+for (const { name: module, dir } of functions) {
   const outdir = join(dist, module);
   await mkdir(outdir, { recursive: true });
 
   await build({
-    entryPoints: [join(modulesDir, module, 'handler.ts')],
+    entryPoints: [join(dir, 'handler.ts')],
     outfile: join(outdir, 'index.mjs'),
     bundle: true,
     platform: 'node',
@@ -47,6 +48,13 @@ for (const module of modules) {
   await zip(outdir, join(dist, `${module}.zip`));
   await writeFile(join(dist, `${module}.sha256`), `${await contentHash(outdir)}\n`);
   console.log(`built dist/${module}.zip`);
+}
+
+/** Every folder under `parent` that holds a function's handler.ts. */
+async function entries(parent) {
+  return (await readdir(parent, { withFileTypes: true }))
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => ({ name: entry.name, dir: join(parent, entry.name) }));
 }
 
 async function zip(sourceDir, outFile) {

@@ -35,6 +35,7 @@ GLYPHS = {
     'sns': ('integ', f'<g {G}><path d="M17 27h7l17-10v30l-17-10h-7zM24 37l3 10"/></g>'),
     'iam': ('sec', f'<g {G}><rect x="20" y="14" width="24" height="36" rx="4"/><circle cx="32" cy="28" r="5"/><path d="M25 42h14"/></g>'),
     'user': ('person', f'<g {G}><rect x="22" y="13" width="20" height="38" rx="4"/><path d="M29 45h6"/></g>'),
+    'sms': ('person', f'<g {G}><path d="M16 20h32v20H30l-8 7v-7h-6z"/><path d="M23 30h18"/></g>'),
     'email': ('person', f'<g {G}><rect x="16" y="21" width="32" height="23" rx="2"/><path d="M16 23l16 12 16-12"/></g>'),
     'github': ('gh', f'<g {G}><circle cx="23" cy="18" r="4"/><circle cx="23" cy="46" r="4"/><circle cx="42" cy="24" r="4"/><path d="M23 22v20M42 28c0 9-19 6-19 14"/></g>'),
     'check': ('gh', f'<g {G}><circle cx="32" cy="32" r="15"/><path d="M25 32l5 5 10-11"/></g>'),
@@ -179,6 +180,25 @@ f_auth = diagram(
     'Sign-in flow: the browser signs in with Cognito, sends the token with each API call, API Gateway checks it, '
     'and the module function handles the route.')
 
+f_signup = diagram(
+    960, 400,
+    {'user': N(30, 150, 'user', 'Browser'), 'cog': N(270, 150, 'cognito', 'Cognito', 'users pool'),
+     'pre': N(540, 20, 'lambda', 'pre sign-up', 'country + limits'),
+     'sms': N(540, 150, 'lambda', 'SMS sender', 'counts, decrypts'),
+     'post': N(540, 280, 'lambda', 'post confirmation', 'creates profile'),
+     'kms': N(840, 20, 'kms', 'KMS key', 'SMS codes'), 'ark': N(840, 150, 'sms', 'Arkesel', 'SMS to the phone'),
+     'ddb': N(840, 280, 'dynamodb', 'DynamoDB', 'counters, profile')},
+    [('user', 'cog', '1  sign up'),
+     ('cog', 'pre', '2  allowed?', {'anchor': 'end', 'dx': -6}),
+     ('cog', 'sms', '3  encrypted code'),
+     ('sms', 'kms', 'decrypt', {'anchor': 'start', 'dx': 6}),
+     ('sms', 'ark', '4  send'),
+     ('cog', 'post', '5  confirmed', {'anchor': 'end', 'dx': -6, 'dy': 14}),
+     ('post', 'ddb', 'USER#id / PROFILE')],
+    'Registration: Cognito asks the pre sign-up trigger whether the phone number is allowed, passes its encrypted '
+    'code to the SMS sender, which decrypts it and sends it through Arkesel, and after the code is confirmed the '
+    'post confirmation trigger creates the profile.')
+
 f_data = diagram(
     760, 330,
     {'user': N(30, 40, 'user', 'Browser'), 'fn': N(330, 40, 'lambda', 'professionals', 'function'),
@@ -228,7 +248,7 @@ f_ship = diagram(
 
 PAGE = (HERE / 'template.html').read_text()
 PAGE = (PAGE.replace('<!-- SYMBOLS -->', SYMBOLS).replace('<!-- OVERVIEW -->', overview)
-        .replace('<!-- F_WEB -->', f_web).replace('<!-- F_AUTH -->', f_auth).replace('<!-- F_DATA -->', f_data)
+        .replace('<!-- F_WEB -->', f_web).replace('<!-- F_AUTH -->', f_auth).replace('<!-- F_SIGNUP -->', f_signup).replace('<!-- F_DATA -->', f_data)
         .replace('<!-- F_BG -->', f_bg).replace('<!-- F_WATCH -->', f_watch).replace('<!-- F_SHIP -->', f_ship))
 (HERE / 'index.html').write_text(PAGE)
 print('wrote', HERE / 'index.html')

@@ -137,6 +137,30 @@ locals {
 }
 
 # ---------------------------------------------------------------------------
+# SMS daily limit: the custom SMS sender stopped sending codes because the
+# day's total was reached (HAN-14). It may be fraud (SMS pumping) or real
+# growth; staff decide whether to raise the limit in the CONFIG / sms item.
+# ---------------------------------------------------------------------------
+
+resource "aws_cloudwatch_metric_alarm" "sms_daily_limit" {
+  alarm_name        = "${var.name_prefix}-sms-daily-limit"
+  alarm_description = "SMS codes have stopped for today: the daily total was reached. Check the sms-sender logs for unusual numbers, then raise dailyTotal in the CONFIG / sms item if the traffic is real."
+
+  namespace   = var.sms_limit_metric.namespace
+  metric_name = var.sms_limit_metric.metric_name
+  statistic   = "Sum"
+  period      = 300
+
+  evaluation_periods  = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  threshold           = 1
+  treat_missing_data  = "notBreaching"
+
+  alarm_actions = local.actions
+  ok_actions    = local.actions
+}
+
+# ---------------------------------------------------------------------------
 # HTTP API 5xx: errors API Gateway returns, including function crashes and
 # timeouts the functions' own error counts may miss.
 # ---------------------------------------------------------------------------
