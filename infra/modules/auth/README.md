@@ -30,7 +30,7 @@ Both pools use Cognito's own email sender, which is free and limited to about 50
 **Lambda triggers on the users pool** (`triggers.tf`, HAN-14). Each is its own function (`<name_prefix>-cognito-<trigger>`, code in `backend/src/triggers/`) with its own least-privilege role:
 
 - **pre sign-up**: refuses phone numbers from countries not allowed yet (`+233` at launch), numbers at a code limit, and sign-ups without the terms version in `clientMetadata`.
-- **custom SMS sender**: Cognito encrypts each code with the module's KMS key (`alias/<name_prefix>-sms-codes`) and hands it to this function. It counts the code against the limits, decrypts it and sends it through Arkesel. No retries, so a failure never sends a code twice. There is no SNS `sms_configuration`.
+- **custom SMS sender**: Cognito encrypts each code with the module's KMS key (`alias/<name_prefix>-sms-codes`) and hands it to this function. It counts the code against the limits, decrypts it and sends it through Arkesel. No retries, so a failure never sends a code twice. Cognito still requires an SNS `sms_configuration` for phone verification, so the pool names the role `<name_prefix>-cognito-sns-caller`. That role has no permissions: SMS can only go out through the custom sender, and counted.
 - **post confirmation**: writes `USER#<id>` / `PROFILE` with the phone or email, `termsAcceptedAt` and `termsVersion`.
 
 SMS settings (allowed country codes, limits, test numbers) are the `CONFIG` / `sms` item in the table, over the environment's `sms_limits`. With `sms_test_numbers_only`, SMS goes only to the item's `testNumbers`. When the daily total is reached, the sender logs `SMS_DAILY_LIMIT_REACHED`; a metric filter counts it (output `sms_limit_metric`) and the observability module alarms on it.

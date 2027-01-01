@@ -59,7 +59,14 @@ resource "aws_cognito_user_pool" "users" {
     }
   }
 
-  # No sms_configuration (SNS): every SMS goes through the custom sender.
+  # Required by Cognito for phone verification. The role has no permissions:
+  # every SMS goes through the custom sender (see triggers.tf).
+  sms_configuration {
+    sns_caller_arn = aws_iam_role.sns_caller.arn
+    external_id    = local.sns_external_id
+    sns_region     = data.aws_region.current.region
+  }
+
   lambda_config {
     kms_key_id        = aws_kms_key.sms_codes.arn
     pre_sign_up       = aws_lambda_function.trigger["pre-sign-up"].arn
