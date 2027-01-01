@@ -78,6 +78,7 @@ resource "aws_kms_alias" "sms_codes" {
 }
 
 data "aws_caller_identity" "current" {}
+data "aws_region" "current" {}
 
 data "aws_iam_policy_document" "sms_codes_key" {
   statement {
@@ -202,6 +203,48 @@ resource "aws_lambda_permission" "cognito" {
   function_name = aws_lambda_function.trigger[each.key].function_name
   principal     = "cognito-idp.amazonaws.com"
   source_arn    = aws_cognito_user_pool.users.arn
+}
+
+# ---------------------------------------------------------------------------
+# SNS caller role. Cognito refuses phone_number auto-verification without an
+# sms_configuration, even when a custom SMS sender sends every message. The
+# role has no permissions on purpose: SMS must go through the custom sender,
+# which counts each code against the limits. If Cognito ever fell back to SNS,
+# the send would fail instead of going out uncounted. Cognito only checks
+# that it can assume the role.
+# ---------------------------------------------------------------------------
+
+locals {
+  sns_external_id = "${var.name_prefix}-users-sms"
+}
+
+data "aws_iam_policy_document" "sns_caller_trust" {
+  statement {
+    actions = ["sts:AssumeRole"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["cognito-idp.amazonaws.com"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "sts:ExternalId"
+      values   = [local.sns_external_id]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [data.aws_caller_identity.current.account_id]
+    }
+  }
+}
+
+resource "aws_iam_role" "sns_caller" {
+  name               = "${var.name_prefix}-cognito-sns-caller"
+  description        = "Required by Cognito for phone verification; has no permissions, SMS goes through the custom sender"
+  assume_role_policy = data.aws_iam_policy_document.sns_caller_trust.json
 }
 
 # Cognito calls the SMS sender in the background. Lambda would retry a failed
